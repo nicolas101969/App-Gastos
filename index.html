@@ -1,0 +1,2033 @@
+<!DOCTYPE html>
+<html lang="es" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Parker Flow" />
+  <meta name="theme-color" content="#090A0F" />
+  <title>Parker Flow — Mis Gastos</title>
+
+  <!-- SDK Oficial de Supabase v2 -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <!-- Chart.js para gráficas comparativas de cortes y tendencias -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['-apple-system', 'BlinkMacSystemFont', 'Inter', 'Segoe UI', 'Roboto', 'sans-serif'],
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    /* Ajustes nativos para iPhone / iOS Standalone */
+    :root {
+      --sat: env(safe-area-inset-top, 0px);
+      --sab: env(safe-area-inset-bottom, 0px);
+    }
+    body {
+      -webkit-tap-highlight-color: transparent;
+      -webkit-touch-callout: none;
+      user-select: none;
+      padding-top: max(12px, var(--sat));
+      padding-bottom: calc(95px + var(--sab));
+      overscroll-behavior-y: none;
+    }
+    input, select, textarea {
+      user-select: text;
+      font-size: 16px !important; /* Evita auto-zoom en Safari iOS */
+    }
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+    @keyframes popIn {
+      0% { opacity: 0; transform: scale(0.95) translateY(8px); }
+      100% { opacity: 1; transform: scale(1) translateY(0); }
+    }
+    .animate-pop {
+      animation: popIn 0.2s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+  </style>
+</head>
+
+<body class="bg-[#090A0F] text-slate-100 min-h-screen antialiased selection:bg-emerald-500 selection:text-black">
+
+  <!-- NOTIFICACIÓN TIPO DYNAMIC ISLAND (iOS) -->
+  <div id="toast" class="fixed top-4 left-1/2 -translate-x-1/2 z-[100] hidden items-center gap-2.5 px-5 py-3 rounded-full bg-black/95 text-white shadow-2xl border border-white/15 backdrop-blur-xl transition-all">
+    <span id="toast-icon">✨</span>
+    <span id="toast-msg" class="text-xs sm:text-sm font-semibold">Listo</span>
+  </div>
+
+  <!-- CONTENEDOR PRINCIPAL -->
+  <div class="max-w-lg mx-auto px-4">
+
+    <!-- HEADER SUPERIOR -->
+    <header class="flex items-center justify-between mb-3 pt-1 gap-2">
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="w-10 h-10 rounded-2xl bg-gradient-to-tr from-emerald-500 to-teal-400 flex items-center justify-center shadow-lg shadow-emerald-500/25 text-black font-black text-xl select-none shrink-0">
+          P
+        </div>
+        <div class="min-w-0">
+          <div class="flex items-center gap-2">
+            <h1 id="header-space-name" class="font-bold text-lg tracking-tight leading-none truncate">Nuestras Finanzas</h1>
+            <span class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/25 shrink-0">
+              COP $
+            </span>
+          </div>
+          <button onclick="switchTab('settings')" id="connection-status-pill" class="text-[11px] text-amber-300 mt-1 flex items-center gap-1.5 hover:underline truncate">
+            <span id="connection-dot" class="w-2 h-2 rounded-full bg-amber-400 inline-block shrink-0"></span>
+            <span id="connection-status-text" class="truncate">Modo Local de respaldo (Configurar Supabase)</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Botón Cerrar Corte y Botón + Pago -->
+      <div class="flex items-center gap-1.5 shrink-0">
+        <button onclick="openCloseCutModal()" class="px-3 py-2 rounded-2xl bg-amber-500/15 border border-amber-500/30 hover:bg-amber-500/25 text-xs font-bold text-amber-300 flex items-center gap-1 active:scale-95 transition-all" title="Cerrar corte y guardar en histórico">
+          <span>✂️</span>
+          <span>Cerrar Corte</span>
+        </button>
+        <button onclick="openNewAccountModal()" class="px-2.5 py-2 rounded-2xl bg-slate-900 border border-slate-800 hover:border-emerald-500/50 text-xs font-semibold text-emerald-400 flex items-center gap-1 active:scale-95 transition-all" title="Agregar forma de pago">
+          <span>💳</span>
+          <span>+</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- BANNER SI PUBLIC.CUENTAS ESTÁ VACÍA EN SUPABASE -->
+    <div id="empty-accounts-banner" class="hidden mb-4 p-3.5 rounded-3xl bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-between gap-2 animate-pop">
+      <div class="text-xs">
+        <p class="font-bold text-emerald-300">Tu tabla <code>public.cuentas</code> está vacía</p>
+        <p class="text-slate-300 text-[11px] mt-0.5">Crea Nequi, Bancolombia, Nu y Efectivo en un toque.</p>
+      </div>
+      <button onclick="seedBaseAccounts(true)" class="px-3 py-2 rounded-2xl bg-emerald-500 text-black font-black text-xs shrink-0 active:scale-95">
+        Crear Cuentas Base
+      </button>
+    </div>
+
+    <!-- BARRA INTELIGENTE DE VOZ / TEXTO RÁPIDO (ESTILO PARKER) -->
+    <div class="p-2 rounded-3xl mb-4 bg-slate-900/90 border border-slate-800/90 shadow-lg shadow-black/40">
+      <div class="flex items-center gap-2">
+        <button id="voice-btn" onclick="toggleVoiceDictation()" class="p-3 rounded-2xl bg-emerald-500/15 text-emerald-400 hover:bg-emerald-500/25 active:scale-95 transition-all shrink-0" title="Dictar gasto por voz">
+          🎙️
+        </button>
+        <input
+          id="smart-input"
+          type="text"
+          placeholder='Ej: "Almuerzo 25 mil con Nu" o "Quincena 2.5m Bancolombia"...'
+          class="w-full bg-transparent text-sm text-white placeholder:text-slate-500 focus:outline-none px-1"
+          onkeydown="if(event.key === 'Enter') processSmartInput()"
+        />
+        <button onclick="processSmartInput()" class="px-3.5 py-2.5 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-400 text-black font-bold text-xs flex items-center gap-1 shrink-0 active:scale-95 transition-transform shadow-md shadow-emerald-500/20">
+          <span>✨</span>
+          <span>Anotar</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- ========================================== -->
+    <!-- PESTAÑA 1: INICIO (PERIODO ACTUAL PARKER)   -->
+    <!-- ========================================== -->
+    <section id="tab-dashboard" class="space-y-4 animate-pop">
+
+      <!-- 3 INDICADORES DEL PERIODO ACTUAL: INGRESOS / GASTOS / BALANCE NETO -->
+      <div class="grid grid-cols-3 gap-2.5">
+        <div class="p-3.5 rounded-3xl bg-slate-900/85 border border-slate-800/80">
+          <span class="text-[10px] font-bold uppercase tracking-wider text-emerald-400 block mb-1">Ingresos</span>
+          <p id="metric-period-income" class="text-sm sm:text-base font-extrabold tracking-tight text-emerald-400 truncate">$0</p>
+          <span class="text-[10px] text-slate-400 block mt-1 truncate">Periodo actual</span>
+        </div>
+
+        <div class="p-3.5 rounded-3xl bg-slate-900/85 border border-slate-800/80">
+          <span class="text-[10px] font-bold uppercase tracking-wider text-rose-400 block mb-1">Gastos</span>
+          <p id="metric-period-expense" class="text-sm sm:text-base font-extrabold tracking-tight text-rose-400 truncate">$0</p>
+          <span id="metric-month-pct" class="text-[10px] text-slate-400 block mt-1 truncate">0% del tope</span>
+        </div>
+
+        <div class="p-3.5 rounded-3xl bg-slate-900/85 border border-slate-800/80">
+          <span class="text-[10px] font-bold uppercase tracking-wider text-slate-300 block mb-1">Balance Neto</span>
+          <p id="metric-period-net" class="text-sm sm:text-base font-extrabold tracking-tight text-white truncate">$0</p>
+          <span id="metric-safe-daily" class="text-[10px] text-emerald-400 font-medium block mt-1 truncate">Sug: $0/día</span>
+        </div>
+      </div>
+
+      <!-- TARJETA PRINCIPAL DE PRESUPUESTO MENSUAL Y ACCIÓN DE CORTE -->
+      <div class="p-5 rounded-3xl bg-gradient-to-br from-slate-900 via-slate-900 to-slate-800/80 border border-slate-800">
+        <div class="flex items-center justify-between gap-2 mb-3">
+          <div>
+            <span class="text-xs text-slate-400 font-medium">Disponible del Presupuesto Mensual</span>
+            <h2 id="metric-remaining" class="text-2xl sm:text-3xl font-black tracking-tight mt-0.5 text-white">$0</h2>
+          </div>
+          <div class="flex flex-col items-end gap-1.5">
+            <button onclick="switchTab('settings')" class="px-3 py-1 rounded-2xl text-[11px] font-semibold bg-slate-800/90 border border-slate-700 text-slate-300 active:scale-95">
+              Tope: <span id="metric-budget-label">$2.500.000</span>
+            </button>
+            <button onclick="openCloseCutModal()" class="px-3 py-1 rounded-2xl text-[11px] font-bold bg-amber-500 text-black active:scale-95 shadow">
+              ✂️ Cerrar Corte
+            </button>
+          </div>
+        </div>
+
+        <!-- Barra de progreso -->
+        <div class="w-full h-3 rounded-full bg-slate-800 overflow-hidden mb-2.5">
+          <div id="budget-progress-bar" class="h-full rounded-full bg-emerald-500 transition-all duration-500" style="width: 0%"></div>
+        </div>
+
+        <div class="flex items-center justify-between text-xs">
+          <span class="text-slate-400">Hoy: <strong id="metric-today" class="text-white">$0</strong></span>
+          <span class="text-slate-400">Semana: <strong id="metric-week" class="text-white">$0</strong></span>
+        </div>
+      </div>
+
+      <!-- CARRUSEL DE FORMAS DE PAGO -->
+      <div class="p-4 rounded-3xl bg-slate-900/85 border border-slate-800/80">
+        <div class="flex items-center justify-between mb-3">
+          <h3 class="font-bold text-xs uppercase tracking-wider text-slate-400">Gasto por Medio de Pago (Periodo)</h3>
+          <button onclick="openNewAccountModal()" class="text-xs text-emerald-400 font-semibold hover:underline">+ Agregar medio</button>
+        </div>
+        <div id="dashboard-accounts-strip" class="flex gap-2.5 overflow-x-auto no-scrollbar pb-1">
+          <!-- Renderizado por JS -->
+        </div>
+      </div>
+
+      <!-- TOP CATEGORÍAS DEL PERIODO -->
+      <div class="p-5 rounded-3xl bg-slate-900/85 border border-slate-800/80">
+        <div class="flex items-center justify-between mb-3.5">
+          <h3 class="font-bold text-sm">Top Categorías del Periodo</h3>
+          <button onclick="switchTab('analytics')" class="text-xs text-emerald-400 font-semibold">Histórico y gráficos →</button>
+        </div>
+        <div id="dashboard-top-categories" class="space-y-3">
+          <!-- Renderizado por JS -->
+        </div>
+      </div>
+
+      <!-- MOVIMIENTOS DEL PERIODO ACTUAL -->
+      <div class="p-5 rounded-3xl bg-slate-900/85 border border-slate-800/80">
+        <div class="flex items-center justify-between mb-3.5">
+          <h3 class="font-bold text-sm">Movimientos del Periodo Actual</h3>
+          <button onclick="switchTab('history')" class="text-xs text-emerald-400 font-semibold">Filtros y CSV →</button>
+        </div>
+        <div id="dashboard-recent-list" class="divide-y divide-slate-800/60">
+          <!-- Renderizado por JS -->
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================== -->
+    <!-- PESTAÑA 2: HISTÓRICO Y GRÁFICOS (CORTES)   -->
+    <!-- ========================================== -->
+    <section id="tab-analytics" class="space-y-4 hidden animate-pop">
+
+      <!-- GRÁFICA COMPARATIVA: INGRESOS VS GASTOS POR CORTE -->
+      <div class="p-5 rounded-3xl bg-slate-900/85 border border-slate-800/80">
+        <div class="flex items-center justify-between mb-1">
+          <h2 class="font-bold text-base">Ingresos vs. Gastos por Corte</h2>
+          <button onclick="openCloseCutModal()" class="px-2.5 py-1 rounded-xl bg-amber-500/15 text-amber-300 text-[11px] font-bold">
+            + Cerrar Corte
+          </button>
+        </div>
+        <p class="text-xs text-slate-400 mb-4">Compara tus cortes cerrados y el periodo actual en curso</p>
+        <div class="h-56 w-full relative">
+          <canvas id="chart-cuts-comparison"></canvas>
+        </div>
+      </div>
+
+      <!-- GRÁFICA DE TENDENCIA DE GASTOS -->
+      <div class="p-5 rounded-3xl bg-slate-900/85 border border-slate-800/80">
+        <h3 class="font-bold text-sm mb-1">Tendencia de Gastos entre Cortes</h3>
+        <p class="text-xs text-slate-400 mb-4">Detecta en qué periodos subieron o bajaron tus gastos</p>
+        <div class="h-48 w-full relative">
+          <canvas id="chart-cuts-trend"></canvas>
+        </div>
+      </div>
+
+      <!-- HISTÓRICO DE CORTES GUARDADOS EN PUBLIC.CORTES -->
+      <div class="p-5 rounded-3xl bg-slate-900/85 border border-slate-800/80 space-y-3">
+        <div class="flex items-center justify-between">
+          <h3 class="font-bold text-sm">📚 Cortes Cerrados (Histórico)</h3>
+          <span id="cuts-count-badge" class="text-xs text-slate-400 font-semibold">0 cortes</span>
+        </div>
+        <div id="cuts-history-list" class="space-y-2.5">
+          <!-- Renderizado por JS -->
+        </div>
+      </div>
+
+      <!-- DETALLE DEL CORTE SELECCIONADO -->
+      <div id="selected-cut-detail-card" class="hidden p-5 rounded-3xl bg-slate-900/95 border border-emerald-500/30 space-y-3 animate-pop">
+        <div class="flex items-center justify-between">
+          <div>
+            <span class="text-[10px] uppercase tracking-wider text-emerald-400 font-bold">Detalle de Corte Archivado</span>
+            <h4 id="cut-detail-title" class="font-bold text-base text-white">Corte</h4>
+          </div>
+          <button onclick="closeCutDetail()" class="w-8 h-8 rounded-full bg-slate-800 text-slate-300 text-xs font-bold">✕</button>
+        </div>
+        <div id="cut-detail-summary" class="grid grid-cols-3 gap-2 text-center"></div>
+        <div id="cut-detail-categories" class="space-y-1.5 pt-1"></div>
+        <div id="cut-detail-movements" class="divide-y divide-slate-800/60 max-h-60 overflow-y-auto pt-2"></div>
+      </div>
+
+      <!-- DIVISIÓN "PARA NOSOTROS" Y FLUJO POR CUENTA DEL PERIODO ACTUAL -->
+      <div class="p-5 rounded-3xl bg-slate-900/85 border border-slate-800/80">
+        <h3 class="font-bold text-sm mb-3">👩‍❤️‍👨 Aporte por Responsable (Periodo Actual)</h3>
+        <div id="analytics-members-list" class="space-y-2.5"></div>
+      </div>
+
+      <div class="p-5 rounded-3xl bg-slate-900/85 border border-slate-800/80">
+        <h3 class="font-bold text-sm mb-3">💳 Gasto por Forma de Pago (Periodo Actual)</h3>
+        <div id="analytics-accounts-list" class="space-y-2.5"></div>
+      </div>
+    </section>
+
+    <!-- ========================================== -->
+    <!-- PESTAÑA 3: HISTORIAL Y FILTROS             -->
+    <!-- ========================================== -->
+    <section id="tab-history" class="space-y-4 hidden animate-pop">
+      <div class="p-4 rounded-3xl bg-slate-900/85 border border-slate-800/80 space-y-3">
+        <div class="flex items-center gap-2">
+          <div class="flex items-center gap-2 flex-1 px-3.5 py-2.5 rounded-2xl bg-slate-800/90 border border-slate-700">
+            <span class="text-slate-400 text-xs">🔍</span>
+            <input
+              id="filter-search"
+              type="text"
+              oninput="renderAll()"
+              placeholder="Buscar almuerzo, uber, mercado..."
+              class="bg-transparent text-xs w-full focus:outline-none text-white"
+            />
+          </div>
+          <button onclick="exportCSV()" class="px-3.5 py-2.5 rounded-2xl bg-emerald-500/15 text-emerald-400 text-xs font-bold shrink-0 active:scale-95">
+            📥 Excel/CSV
+          </button>
+        </div>
+
+        <div class="grid grid-cols-3 gap-2">
+          <select id="filter-account" onchange="renderAll()" class="text-xs p-2.5 rounded-xl bg-slate-800 border border-slate-700 text-slate-200 focus:outline-none">
+            <option value="all">Todas las Cuentas</option>
+          </select>
+          <select id="filter-category" onchange="renderAll()" class="text-xs p-2.5 rounded-xl bg-slate-800 border border-slate-700 text-slate-200 focus:outline-none">
+            <option value="all">Categorías</option>
+          </select>
+          <select id="filter-member" onchange="renderAll()" class="text-xs p-2.5 rounded-xl bg-slate-800 border border-slate-700 text-slate-200 focus:outline-none">
+            <option value="all">Personas</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="p-5 rounded-3xl bg-slate-900/85 border border-slate-800/80">
+        <div class="flex items-center justify-between mb-3">
+          <span id="history-count" class="text-xs text-slate-400 font-semibold">0 movimientos</span>
+          <span id="history-sum" class="text-xs font-bold text-white">Total: $0</span>
+        </div>
+        <div id="history-full-list" class="divide-y divide-slate-800/60">
+          <!-- Renderizado por JS -->
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================== -->
+    <!-- PESTAÑA 4: CUENTAS, SUPABASE Y AJUSTES     -->
+    <!-- ========================================== -->
+    <section id="tab-settings" class="space-y-4 hidden animate-pop">
+
+      <!-- PANEL VISIBLE DE CONFIGURACIÓN DE SUPABASE -->
+      <div class="p-5 rounded-3xl bg-gradient-to-br from-slate-900 via-slate-900 to-emerald-950/30 border border-emerald-500/35 space-y-3.5 shadow-lg">
+        <div class="flex items-center justify-between gap-2">
+          <div>
+            <h2 class="font-bold text-base flex items-center gap-2">
+              <span>⚡</span>
+              <span>Conexión a Supabase</span>
+            </h2>
+            <p class="text-[11px] text-slate-400 mt-0.5">Guarda en <code>public.cuentas</code>, <code>public.movimientos</code> y <code>public.cortes</code></p>
+          </div>
+          <span id="settings-db-badge" class="px-2.5 py-1 rounded-full text-[10px] font-bold bg-amber-500/15 text-amber-300 border border-amber-500/30">
+            Modo Local
+          </span>
+        </div>
+
+        <div class="space-y-2.5">
+          <div>
+            <label class="text-[11px] text-slate-400 block mb-1">SUPABASE_URL</label>
+            <input
+              id="cfg-supabase-url"
+              type="url"
+              placeholder="https://tu-proyecto.supabase.co"
+              class="w-full px-3.5 py-2.5 rounded-2xl text-xs bg-slate-950/90 border border-slate-700 text-white focus:outline-none focus:border-emerald-500"
+            />
+          </div>
+          <div>
+            <label class="text-[11px] text-slate-400 block mb-1">SUPABASE_ANON_KEY</label>
+            <input
+              id="cfg-supabase-key"
+              type="password"
+              placeholder="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
+              class="w-full px-3.5 py-2.5 rounded-2xl text-xs bg-slate-950/90 border border-slate-700 text-white focus:outline-none focus:border-emerald-500"
+            />
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2 pt-1">
+          <button onclick="saveAndConnectSupabase()" class="flex-1 py-2.5 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-400 text-black font-black text-xs active:scale-95 transition-transform">
+            Guardar y Conectar
+          </button>
+          <button onclick="clearSupabaseConfig()" class="px-3.5 py-2.5 rounded-2xl bg-slate-800 text-slate-300 font-semibold text-xs active:scale-95">
+            Usar Local
+          </button>
+        </div>
+      </div>
+
+      <!-- GESTOR DE FORMAS DE PAGO (PUBLIC.CUENTAS) -->
+      <div class="p-5 rounded-3xl bg-slate-900/90 border border-slate-800 space-y-4 shadow-lg">
+        <div class="flex items-center justify-between gap-2">
+          <div>
+            <h2 class="font-bold text-base flex items-center gap-2">
+              <span>💳</span>
+              <span>Cuentas y Formas de Pago</span>
+            </h2>
+            <p class="text-xs text-slate-400 mt-0.5">Nequi, Bancolombia, Nu, Lulo, Efectivo o Tarjetas</p>
+          </div>
+          <div class="flex gap-1.5">
+            <button onclick="seedBaseAccounts(true)" class="px-2.5 py-2 rounded-2xl bg-slate-800 text-emerald-400 font-bold text-[11px] active:scale-95">
+              + Base
+            </button>
+            <button onclick="openNewAccountModal()" class="px-3 py-2 rounded-2xl bg-emerald-500 text-black font-bold text-xs active:scale-95">
+              + Nueva
+            </button>
+          </div>
+        </div>
+
+        <div id="settings-accounts-list" class="space-y-2">
+          <!-- Renderizado por JS -->
+        </div>
+      </div>
+
+      <!-- PRESUPUESTO Y NOMBRE DEL ESPACIO -->
+      <div class="p-5 rounded-3xl bg-slate-900/85 border border-slate-800/80 space-y-4">
+        <h3 class="font-bold text-sm">Presupuesto y Espacio</h3>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="text-xs text-slate-400 block mb-1">Nombre del Espacio</label>
+            <input
+              id="setting-space-name"
+              type="text"
+              onchange="saveGeneralSettings()"
+              class="w-full px-3.5 py-2.5 rounded-2xl text-sm bg-slate-800 border border-slate-700 text-white focus:outline-none"
+            />
+          </div>
+          <div>
+            <label class="text-xs text-slate-400 block mb-1">Tope Mensual (COP $)</label>
+            <input
+              id="setting-budget"
+              type="number"
+              onchange="saveGeneralSettings()"
+              class="w-full px-3.5 py-2.5 rounded-2xl text-sm font-bold bg-slate-800 border border-slate-700 text-emerald-400 focus:outline-none"
+            />
+          </div>
+        </div>
+      </div>
+
+      <!-- AGREGAR CATEGORÍA PERSONALIZADA -->
+      <div class="p-5 rounded-3xl bg-slate-900/85 border border-slate-800/80 space-y-3">
+        <h3 class="font-bold text-sm">Categorías de Gasto</h3>
+        <div class="flex items-center gap-2">
+          <input id="new-cat-emoji" type="text" value="🍕" maxlength="2" class="w-12 text-center py-2.5 rounded-2xl bg-slate-800 border border-slate-700 text-base" />
+          <input id="new-cat-name" type="text" placeholder="Nueva categoría (ej. Café, Gym...)" class="flex-1 px-3.5 py-2.5 rounded-2xl text-xs bg-slate-800 border border-slate-700 text-white focus:outline-none" />
+          <button onclick="addCustomCategory()" class="px-4 py-2.5 rounded-2xl bg-emerald-500 text-black font-bold text-xs shrink-0">
+            Añadir
+          </button>
+        </div>
+        <div id="settings-categories-pills" class="flex flex-wrap gap-1.5 pt-1"></div>
+      </div>
+
+      <!-- RESPALDO Y RESTAURACIÓN JSON -->
+      <div class="p-5 rounded-3xl bg-slate-900/85 border border-slate-800/80 space-y-3">
+        <div class="flex items-center justify-between">
+          <div>
+            <h4 class="font-bold text-xs">Copia de Seguridad (JSON)</h4>
+            <p class="text-[11px] text-slate-400">Exporta o restaura cuentas, movimientos y cortes</p>
+          </div>
+          <div class="flex gap-2">
+            <button onclick="exportBackupJSON()" class="px-3 py-2 rounded-xl bg-emerald-500/15 text-emerald-400 text-xs font-bold active:scale-95">
+              Exportar
+            </button>
+            <label class="px-3 py-2 rounded-xl bg-slate-800 text-slate-200 text-xs font-bold cursor-pointer active:scale-95">
+              Importar
+              <input type="file" accept=".json,application/json" onchange="importBackupJSON(event)" class="hidden" />
+            </label>
+          </div>
+        </div>
+      </div>
+
+    </section>
+  </div>
+
+  <!-- ========================================== -->
+  <!-- BARRA DE NAVEGACIÓN INFERIOR ESTILO iOS    -->
+  <!-- ========================================== -->
+  <nav class="fixed bottom-4 left-1/2 -translate-x-1/2 z-40 w-[92%] max-w-md">
+    <div class="px-4 py-2.5 rounded-3xl bg-slate-900/95 border border-slate-800 backdrop-blur-xl flex items-center justify-between shadow-2xl shadow-black/80">
+      <button onclick="switchTab('dashboard')" id="nav-dashboard" class="flex flex-col items-center gap-1 px-3 py-1 rounded-2xl text-emerald-400 font-bold transition-colors">
+        <span class="text-lg leading-none">🏠</span>
+        <span class="text-[10px]">Inicio</span>
+      </button>
+
+      <button onclick="switchTab('analytics')" id="nav-analytics" class="flex flex-col items-center gap-1 px-3 py-1 rounded-2xl text-slate-400 transition-colors">
+        <span class="text-lg leading-none">📊</span>
+        <span class="text-[10px]">Cortes</span>
+      </button>
+
+      <!-- BOTÓN CENTRAL "+" -->
+      <button onclick="openTransactionModal()" class="w-13 h-13 p-3.5 -mt-7 rounded-2xl bg-gradient-to-tr from-emerald-500 to-teal-400 text-black font-black text-2xl flex items-center justify-center shadow-xl shadow-emerald-500/30 active:scale-90 transition-transform">
+        ＋
+      </button>
+
+      <button onclick="switchTab('history')" id="nav-history" class="flex flex-col items-center gap-1 px-3 py-1 rounded-2xl text-slate-400 transition-colors">
+        <span class="text-lg leading-none">📋</span>
+        <span class="text-[10px]">Historial</span>
+      </button>
+
+      <button onclick="switchTab('settings')" id="nav-settings" class="flex flex-col items-center gap-1 px-3 py-1 rounded-2xl text-slate-400 transition-colors">
+        <span class="text-lg leading-none">⚙️</span>
+        <span class="text-[10px]">Ajustes</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- ========================================== -->
+  <!-- MODAL 1: ANOTAR GASTO / INGRESO EN 2 TOQUES-->
+  <!-- ========================================== -->
+  <div id="tx-modal" class="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm hidden items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="w-full max-w-md rounded-t-3xl sm:rounded-3xl bg-[#11131A] border border-slate-800 p-5 max-h-[94vh] overflow-y-auto animate-pop">
+      
+      <!-- Selector Gasto / Ingreso -->
+      <div class="flex items-center justify-between mb-3">
+        <div class="flex bg-slate-900 p-1 rounded-2xl border border-slate-800">
+          <button id="btn-type-expense" onclick="setModalType('expense')" class="px-4 py-1.5 rounded-xl text-xs font-bold bg-rose-500 text-white">
+            Gasto
+          </button>
+          <button id="btn-type-income" onclick="setModalType('income')" class="px-4 py-1.5 rounded-xl text-xs font-bold text-slate-400">
+            Ingreso
+          </button>
+        </div>
+        <button onclick="closeTransactionModal()" class="w-8 h-8 rounded-full bg-slate-800 text-slate-400 flex items-center justify-center font-bold">
+          ✕
+        </button>
+      </div>
+
+      <!-- Visor del Monto -->
+      <div class="text-center py-2">
+        <span id="modal-amount-label" class="text-[11px] uppercase tracking-widest text-slate-400">Monto del Gasto</span>
+        <div id="modal-amount-display" class="text-4xl font-black tracking-tight mt-0.5 text-white">$0</div>
+      </div>
+
+      <!-- Nota y Fecha -->
+      <div class="flex gap-2 my-3">
+        <input id="tx-title" type="text" placeholder="Concepto (ej. Almuerzo, Uber, Mercado...)" class="flex-1 px-3.5 py-2.5 rounded-2xl text-xs bg-slate-900 border border-slate-800 text-white focus:outline-none" />
+        <input id="tx-date" type="date" class="px-3 py-2.5 rounded-2xl text-xs bg-slate-900 border border-slate-800 text-white focus:outline-none" />
+      </div>
+
+      <!-- Carrusel de Categorías -->
+      <div class="mb-3">
+        <span class="text-[11px] text-slate-400 font-semibold block mb-1.5">Categoría</span>
+        <div id="modal-categories-strip" class="flex gap-2 overflow-x-auto no-scrollbar pb-1"></div>
+      </div>
+
+      <!-- Selector de Forma de Pago (CON BOTÓN "+ NUEVA" DIRECTO) y Quién Pagó -->
+      <div class="grid grid-cols-2 gap-2.5 mb-4">
+        <div>
+          <div class="flex items-center justify-between mb-1">
+            <span class="text-[11px] text-slate-400 font-semibold">Forma de Pago</span>
+            <button type="button" onclick="openNewAccountModal()" class="text-[11px] text-emerald-400 font-bold hover:underline">+ Agregar</button>
+          </div>
+          <select id="tx-account" class="w-full p-2.5 rounded-2xl text-xs font-semibold bg-slate-900 border border-slate-800 text-white focus:outline-none"></select>
+        </div>
+
+        <div>
+          <span class="text-[11px] text-slate-400 font-semibold block mb-1">¿Quién pagó?</span>
+          <select id="tx-member" class="w-full p-2.5 rounded-2xl text-xs font-semibold bg-slate-900 border border-slate-800 text-white focus:outline-none">
+            <option value="Yo">🙋‍♂️ Yo</option>
+            <option value="Pareja">🙋‍♀️ Pareja</option>
+            <option value="Nosotros">👩‍❤️‍👨 Nosotros</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- TECLADO RÁPIDO CON BOTÓN "000" PARA PESOS COLOMBIANOS -->
+      <div class="grid grid-cols-4 gap-2">
+        <button type="button" onclick="keypadPress('1')" class="py-3 rounded-2xl bg-slate-900 active:bg-slate-800 font-bold text-lg">1</button>
+        <button type="button" onclick="keypadPress('2')" class="py-3 rounded-2xl bg-slate-900 active:bg-slate-800 font-bold text-lg">2</button>
+        <button type="button" onclick="keypadPress('3')" class="py-3 rounded-2xl bg-slate-900 active:bg-slate-800 font-bold text-lg">3</button>
+        <button type="button" onclick="keypadPress('C')" class="py-3 rounded-2xl bg-rose-500/15 text-rose-400 font-bold text-xs">Borrar</button>
+
+        <button type="button" onclick="keypadPress('4')" class="py-3 rounded-2xl bg-slate-900 active:bg-slate-800 font-bold text-lg">4</button>
+        <button type="button" onclick="keypadPress('5')" class="py-3 rounded-2xl bg-slate-900 active:bg-slate-800 font-bold text-lg">5</button>
+        <button type="button" onclick="keypadPress('6')" class="py-3 rounded-2xl bg-slate-900 active:bg-slate-800 font-bold text-lg">6</button>
+        <button type="button" onclick="keypadPress('000')" class="py-3 rounded-2xl bg-emerald-500/15 text-emerald-400 font-black text-sm">000</button>
+
+        <button type="button" onclick="keypadPress('7')" class="py-3 rounded-2xl bg-slate-900 active:bg-slate-800 font-bold text-lg">7</button>
+        <button type="button" onclick="keypadPress('8')" class="py-3 rounded-2xl bg-slate-900 active:bg-slate-800 font-bold text-lg">8</button>
+        <button type="button" onclick="keypadPress('9')" class="py-3 rounded-2xl bg-slate-900 active:bg-slate-800 font-bold text-lg">9</button>
+        <button type="button" onclick="keypadPress('DEL')" class="py-3 rounded-2xl bg-slate-800 text-slate-300 font-bold text-base">⌫</button>
+
+        <button type="button" onclick="keypadPress('0')" class="col-span-2 py-3 rounded-2xl bg-slate-900 active:bg-slate-800 font-bold text-lg">0</button>
+        <button type="button" onclick="saveTransaction()" class="col-span-2 py-3 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-400 text-black font-black text-sm shadow-lg shadow-emerald-500/25 active:scale-95">
+          ✓ Guardar
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================== -->
+  <!-- MODAL 2: CREAR NUEVA FORMA DE PAGO         -->
+  <!-- ========================================== -->
+  <div id="account-modal" class="fixed inset-0 z-[60] bg-black/80 backdrop-blur-sm hidden items-center justify-center p-4">
+    <div class="w-full max-w-sm rounded-3xl bg-[#131620] border border-slate-700 p-5 space-y-4 animate-pop">
+      <div class="flex items-center justify-between">
+        <h3 class="font-bold text-base flex items-center gap-2">
+          <span>💳</span>
+          <span>Nueva Forma de Pago</span>
+        </h3>
+        <button onclick="closeNewAccountModal()" class="w-7 h-7 rounded-full bg-slate-800 text-slate-400 text-xs">✕</button>
+      </div>
+
+      <!-- Plantillas rápidas de bancos/billeteras en Colombia -->
+      <div>
+        <span class="text-[11px] text-slate-400 block mb-1.5">Toque rápido para autocompletar:</span>
+        <div class="flex flex-wrap gap-1.5">
+          <button type="button" onclick="fillPresetAccount('Nu (Nubank)', '💜', '#8B5CF6')" class="px-2.5 py-1 rounded-xl bg-slate-800 text-xs">💜 Nu</button>
+          <button type="button" onclick="fillPresetAccount('Lulo Bank', '🍋', '#84CC16')" class="px-2.5 py-1 rounded-xl bg-slate-800 text-xs">🍋 Lulo</button>
+          <button type="button" onclick="fillPresetAccount('RappiCard', '🧡', '#F97316')" class="px-2.5 py-1 rounded-xl bg-slate-800 text-xs">🧡 RappiCard</button>
+          <button type="button" onclick="fillPresetAccount('Dale!', '💙', '#3B82F6')" class="px-2.5 py-1 rounded-xl bg-slate-800 text-xs">💙 Dale!</button>
+          <button type="button" onclick="fillPresetAccount('Banco de Bogotá', '🏦', '#EAB308')" class="px-2.5 py-1 rounded-xl bg-slate-800 text-xs">🏦 Bogotá</button>
+          <button type="button" onclick="fillPresetAccount('Bono Sodexo/Pluxee', '🎟️', '#EC4899')" class="px-2.5 py-1 rounded-xl bg-slate-800 text-xs">🎟️ Bono</button>
+        </div>
+      </div>
+
+      <div class="space-y-3">
+        <div class="flex gap-2">
+          <div class="w-16">
+            <label class="text-[11px] text-slate-400 block mb-1">Ícono</label>
+            <input id="acc-modal-emoji" type="text" value="💳" maxlength="2" class="w-full text-center py-2.5 rounded-2xl bg-slate-900 border border-slate-700 text-lg" />
+          </div>
+          <div class="flex-1">
+            <label class="text-[11px] text-slate-400 block mb-1">Nombre de la Cuenta o Tarjeta</label>
+            <input id="acc-modal-name" type="text" placeholder="Ej: Tarjeta Nu, Bolsillo Viaje..." class="w-full px-3.5 py-2.5 rounded-2xl text-xs bg-slate-900 border border-slate-700 text-white focus:outline-none" />
+          </div>
+        </div>
+
+        <div class="flex items-center justify-between">
+          <span class="text-xs text-slate-400">Color identificador</span>
+          <input id="acc-modal-color" type="color" value="#10B981" class="w-10 h-8 rounded-lg bg-transparent border-0 cursor-pointer" />
+        </div>
+      </div>
+
+      <button onclick="confirmAddAccount()" class="w-full py-3 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-400 text-black font-black text-xs shadow-lg shadow-emerald-500/20">
+        Guardar Forma de Pago
+      </button>
+    </div>
+  </div>
+
+  <!-- ========================================== -->
+  <!-- LÓGICA DE LA APLICACIÓN (100% AUTOCONTENIDA)-->
+  <!-- ========================================== -->
+  <!-- MODAL 3: CERRAR CORTE MANUAL (PUBLIC.CORTES) -->
+  <!-- ========================================== -->
+  <div id="close-cut-modal" class="fixed inset-0 z-[60] bg-black/80 backdrop-blur-sm hidden items-center justify-center p-4">
+    <div class="w-full max-w-sm rounded-3xl bg-[#131620] border border-amber-500/35 p-5 space-y-4 animate-pop">
+      <div class="flex items-center justify-between">
+        <h3 class="font-bold text-base flex items-center gap-2 text-amber-300">
+          <span>✂️</span>
+          <span>Cerrar Corte del Periodo</span>
+        </h3>
+        <button onclick="closeCloseCutModal()" class="w-7 h-7 rounded-full bg-slate-800 text-slate-400 text-xs">✕</button>
+      </div>
+
+      <p class="text-xs text-slate-300 leading-relaxed">
+        Esto archivará el resumen y los movimientos del periodo actual en <code>public.cortes</code> y dejará <code>public.movimientos</code> limpio para comenzar desde cero.
+      </p>
+
+      <div>
+        <label class="text-[11px] text-slate-400 block mb-1">Nombre del corte</label>
+        <input
+          id="cut-name-input"
+          type="text"
+          placeholder="Ej: Noviembre 2026 o Quincena 2"
+          class="w-full px-3.5 py-2.5 rounded-2xl text-xs bg-slate-900 border border-slate-700 text-white focus:outline-none focus:border-amber-400"
+        />
+      </div>
+
+      <div id="cut-preview-box" class="p-3.5 rounded-2xl bg-slate-900/90 border border-slate-800 space-y-1.5 text-xs">
+        <div class="flex justify-between">
+          <span class="text-slate-400">Movimientos a archivar:</span>
+          <strong id="cut-preview-count" class="text-white">0</strong>
+        </div>
+        <div class="flex justify-between">
+          <span class="text-slate-400">Total Ingresos:</span>
+          <strong id="cut-preview-income" class="text-emerald-400">$0</strong>
+        </div>
+        <div class="flex justify-between">
+          <span class="text-slate-400">Total Gastos:</span>
+          <strong id="cut-preview-expense" class="text-rose-400">$0</strong>
+        </div>
+      </div>
+
+      <div class="flex gap-2">
+        <button onclick="closeCloseCutModal()" class="flex-1 py-2.5 rounded-2xl bg-slate-800 text-slate-300 font-bold text-xs">
+          Cancelar
+        </button>
+        <button onclick="confirmCloseCut()" class="flex-1 py-2.5 rounded-2xl bg-gradient-to-r from-amber-400 to-orange-400 text-black font-black text-xs shadow-lg shadow-amber-500/20 active:scale-95">
+          Confirmar Corte
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================== -->
+  <!-- LÓGICA DE LA APLICACIÓN + SUPABASE V2      -->
+  <!-- ========================================== -->
+  <script>
+    // Constantes configurables por defecto (puedes llenarlas aquí o desde Ajustes en la app)
+    const DEFAULT_SUPABASE_URL = '';
+    const DEFAULT_SUPABASE_ANON_KEY = '';
+
+    const STORAGE_KEY = 'parker_flow_supabase_v1';
+    const SUPABASE_CFG_KEY = 'parker_flow_sb_config_v1';
+
+    const DEFAULT_CATEGORIES = [
+      { id: 'comida', name: 'Comida y Domicilios', emoji: '🍔', color: '#F97316', type: 'gasto' },
+      { id: 'mercado', name: 'Mercado', emoji: '🛒', color: '#10B981', type: 'gasto' },
+      { id: 'hogar', name: 'Hogar y Servicios', emoji: '🏠', color: '#3B82F6', type: 'gasto' },
+      { id: 'transporte', name: 'Transporte / Uber', emoji: '🚌', color: '#6366F1', type: 'gasto' },
+      { id: 'salidas', name: 'Salidas y Ocio', emoji: '🎉', color: '#EC4899', type: 'gasto' },
+      { id: 'salud', name: 'Salud y Droguería', emoji: '💊', color: '#14B8A6', type: 'gasto' },
+      { id: 'mascotas', name: 'Mascotas', emoji: '🐶', color: '#F59E0B', type: 'gasto' },
+      { id: 'compras', name: 'Compras y Ropa', emoji: '🛍️', color: '#F43F5E', type: 'gasto' },
+      { id: 'suscripciones', name: 'Suscripciones', emoji: '📱', color: '#64748B', type: 'gasto' },
+      { id: 'salario', name: 'Salario / Ingreso', emoji: '💰', color: '#22C55E', type: 'ingreso' }
+    ];
+
+    const BASE_ACCOUNTS_SEED = [
+      { nombre: 'Nequi', icono: '🟣', color: '#9333EA', activa: true },
+      { nombre: 'Bancolombia', icono: '🟡', color: '#EAB308', activa: true },
+      { nombre: 'Nu', icono: '💜', color: '#8B5CF6', activa: true },
+      { nombre: 'Efectivo', icono: '💵', color: '#22C55E', activa: true }
+    ];
+
+    const RESPONSABLES = ['Yo', 'Pareja', 'Nosotros'];
+    const RESPONSABLE_EMOJI = { Yo: '🙋‍♂️', Pareja: '🙋‍♀️', Nosotros: '👩‍❤️‍👨' };
+
+    const todayISO = () => new Date().toISOString().split('T')[0];
+
+    let sbClient = null;
+    let isCloudConnected = false;
+
+    let state = {
+      spaceName: 'Nuestras Finanzas',
+      monthlyBudget: 2500000,
+      categories: [...DEFAULT_CATEGORIES],
+      accounts: [],
+      transactions: [],
+      cuts: []
+    };
+
+    let modalState = {
+      editingId: null,
+      type: 'gasto', // 'gasto' | 'ingreso'
+      amountStr: '0',
+      categoryId: 'comida'
+    };
+
+    let comparisonChartInstance = null;
+    let trendChartInstance = null;
+
+    // ==========================================
+    // CONFIGURACIÓN Y CONEXIÓN A SUPABASE
+    // ==========================================
+    function getSupabaseCredentials() {
+      try {
+        const saved = JSON.parse(localStorage.getItem(SUPABASE_CFG_KEY) || '{}');
+        return {
+          url: (saved.url || DEFAULT_SUPABASE_URL || '').trim(),
+          anonKey: (saved.anonKey || DEFAULT_SUPABASE_ANON_KEY || '').trim()
+        };
+      } catch (_) {
+        return { url: DEFAULT_SUPABASE_URL.trim(), anonKey: DEFAULT_SUPABASE_ANON_KEY.trim() };
+      }
+    }
+
+    function updateConnectionUI(connected, labelText) {
+      isCloudConnected = connected;
+      const dot = document.getElementById('connection-dot');
+      const text = document.getElementById('connection-status-text');
+      const badge = document.getElementById('settings-db-badge');
+
+      if (connected) {
+        dot.className = 'w-2 h-2 rounded-full bg-emerald-400 inline-block shrink-0';
+        text.className = 'truncate text-emerald-300';
+        text.textContent = labelText || 'Conectado a Supabase';
+        if (badge) {
+          badge.className = 'px-2.5 py-1 rounded-full text-[10px] font-bold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30';
+          badge.textContent = 'Conectado';
+        }
+      } else {
+        dot.className = 'w-2 h-2 rounded-full bg-amber-400 inline-block shrink-0';
+        text.className = 'truncate text-amber-300';
+        text.textContent = labelText || 'Modo Local de respaldo (Configurar Supabase)';
+        if (badge) {
+          badge.className = 'px-2.5 py-1 rounded-full text-[10px] font-bold bg-amber-500/15 text-amber-300 border border-amber-500/30';
+          badge.textContent = 'Modo Local';
+        }
+      }
+    }
+
+    async function initSupabaseAndLoad() {
+      const creds = getSupabaseCredentials();
+      document.getElementById('cfg-supabase-url').value = creds.url;
+      document.getElementById('cfg-supabase-key').value = creds.anonKey;
+
+      loadLocalBackup();
+
+      if (!creds.url || !creds.anonKey || !window.supabase) {
+        if (!state.accounts.length) {
+          state.accounts = BASE_ACCOUNTS_SEED.map((a, i) => ({ ...a, id: 'local_acc_' + (i + 1) }));
+        }
+        updateConnectionUI(false, 'Modo Local de respaldo (Configurar Supabase)');
+        renderAll();
+        return;
+      }
+
+      try {
+        sbClient = window.supabase.createClient(creds.url, creds.anonKey);
+        await syncFromSupabase();
+      } catch (err) {
+        console.warn('Error iniciando Supabase:', err);
+        updateConnectionUI(false, 'Modo Local de respaldo (Revisar llaves)');
+        renderAll();
+      }
+    }
+
+    async function saveAndConnectSupabase() {
+      const url = document.getElementById('cfg-supabase-url').value.trim().replace(/\/+$/, '');
+      const anonKey = document.getElementById('cfg-supabase-key').value.trim();
+
+      if (!url || !anonKey) {
+        showToast('Ingresa SUPABASE_URL y SUPABASE_ANON_KEY', '⚠️');
+        return;
+      }
+
+      localStorage.setItem(SUPABASE_CFG_KEY, JSON.stringify({ url, anonKey }));
+      try {
+        sbClient = window.supabase.createClient(url, anonKey);
+        await syncFromSupabase();
+        if (isCloudConnected) {
+          showToast('Conectado a Supabase', '⚡');
+        }
+      } catch (err) {
+        console.error(err);
+        updateConnectionUI(false, 'Modo Local de respaldo (Error de conexión)');
+        showToast('No se pudo conectar, usando respaldo local', '⚠️');
+      }
+    }
+
+    function clearSupabaseConfig() {
+      localStorage.removeItem(SUPABASE_CFG_KEY);
+      document.getElementById('cfg-supabase-url').value = '';
+      document.getElementById('cfg-supabase-key').value = '';
+      sbClient = null;
+      if (!state.accounts.length) {
+        state.accounts = BASE_ACCOUNTS_SEED.map((a, i) => ({ ...a, id: 'local_acc_' + (i + 1) }));
+      }
+      saveLocalBackup();
+      updateConnectionUI(false, 'Modo Local de respaldo');
+      renderAll();
+      showToast('Cambiado a Modo Local de respaldo', '💾');
+    }
+
+    async function syncFromSupabase() {
+      if (!sbClient) return;
+
+      const [accRes, movRes, cutRes] = await Promise.all([
+        sbClient.from('cuentas').select('*').order('nombre', { ascending: true }),
+        sbClient.from('movimientos').select('*').order('fecha', { ascending: false }),
+        sbClient.from('cortes').select('*').order('fecha_cierre', { ascending: false })
+      ]);
+
+      if (accRes.error || movRes.error || cutRes.error) {
+        const msg = (accRes.error || movRes.error || cutRes.error)?.message || 'Error consultando tablas';
+        console.error('Supabase query error:', msg);
+        updateConnectionUI(false, 'Modo Local de respaldo (Error en tablas/RLS)');
+        showToast('Error en Supabase: ' + msg, '⚠️');
+        renderAll();
+        return;
+      }
+
+      state.accounts = (accRes.data || []).filter(a => a.activa !== false);
+      state.transactions = (movRes.data || []).map(m => ({
+        id: m.id,
+        fecha: m.fecha ? m.fecha.split('T')[0] : todayISO(),
+        fechaRaw: m.fecha,
+        monto: Number(m.monto) || 0,
+        tipo: m.tipo === 'ingreso' ? 'ingreso' : 'gasto',
+        categoria: m.categoria || 'comida',
+        cuenta_id: m.cuenta_id || '',
+        responsable: RESPONSABLES.includes(m.responsable) ? m.responsable : 'Yo',
+        nota: m.nota || ''
+      }));
+      state.cuts = (cutRes.data || []).map(c => ({
+        id: c.id,
+        nombre: c.nombre || 'Corte',
+        fecha_cierre: c.fecha_cierre,
+        total_ingresos: Number(c.total_ingresos) || 0,
+        total_gastos: Number(c.total_gastos) || 0,
+        detalle_json: c.detalle_json || {}
+      }));
+
+      saveLocalBackup();
+      updateConnectionUI(true, 'Conectado a Supabase');
+
+      const emptyBanner = document.getElementById('empty-accounts-banner');
+      if (emptyBanner) {
+        emptyBanner.classList.toggle('hidden', state.accounts.length > 0);
+      }
+
+      renderAll();
+    }
+
+    async function seedBaseAccounts(notify = true) {
+      if (isCloudConnected && sbClient) {
+        const { error } = await sbClient.from('cuentas').insert(BASE_ACCOUNTS_SEED);
+        if (error) {
+          showToast('Error al crear cuentas base: ' + error.message, '⚠️');
+          return;
+        }
+        await syncFromSupabase();
+        if (notify) showToast('Cuentas base creadas en Supabase', '💳');
+      } else {
+        const existingNames = new Set(state.accounts.map(a => a.nombre.toLowerCase()));
+        BASE_ACCOUNTS_SEED.forEach((b, idx) => {
+          if (!existingNames.has(b.nombre.toLowerCase())) {
+            state.accounts.push({ ...b, id: 'local_seed_' + Date.now() + '_' + idx });
+          }
+        });
+        saveLocalBackup();
+        renderAll();
+        if (notify) showToast('Cuentas base creadas en modo local', '💳');
+      }
+    }
+
+    // ==========================================
+    // RESPALDO LOCAL (LOCALSTORAGE + JSON)
+    // ==========================================
+    function loadLocalBackup() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          state = {
+            ...state,
+            ...parsed,
+            categories: parsed.categories?.length ? parsed.categories : DEFAULT_CATEGORIES,
+            accounts: Array.isArray(parsed.accounts) ? parsed.accounts : [],
+            transactions: Array.isArray(parsed.transactions) ? parsed.transactions : [],
+            cuts: Array.isArray(parsed.cuts) ? parsed.cuts : []
+          };
+        }
+      } catch (e) {
+        console.warn('Error leyendo respaldo local:', e);
+      }
+    }
+
+    function saveLocalBackup() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {
+        console.warn('Error guardando respaldo local:', e);
+      }
+    }
+
+    function exportBackupJSON() {
+      const payload = {
+        exportedAt: new Date().toISOString(),
+        data: state
+      };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `respaldo_parker_${todayISO()}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('Respaldo JSON descargado', '💾');
+    }
+
+    function importBackupJSON(event) {
+      const file = event.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = async (e) => {
+        try {
+          const parsed = JSON.parse(e.target.result);
+          const imported = parsed.data || parsed;
+          if (!imported || !Array.isArray(imported.transactions)) {
+            showToast('Archivo JSON no válido', '⚠️');
+            return;
+          }
+          state = {
+            ...state,
+            spaceName: imported.spaceName || state.spaceName,
+            monthlyBudget: Number(imported.monthlyBudget) || state.monthlyBudget,
+            categories: imported.categories?.length ? imported.categories : state.categories,
+            accounts: Array.isArray(imported.accounts) ? imported.accounts : state.accounts,
+            transactions: imported.transactions,
+            cuts: Array.isArray(imported.cuts) ? imported.cuts : state.cuts
+          };
+          saveLocalBackup();
+          renderAll();
+          showToast('Respaldo JSON restaurado', '✅');
+        } catch (err) {
+          showToast('No se pudo leer el archivo JSON', '⚠️');
+        }
+        event.target.value = '';
+      };
+      reader.readAsText(file);
+    }
+
+    // ==========================================
+    // FORMATEO Y UTILIDADES
+    // ==========================================
+    function formatCOP(val) {
+      const num = Math.round(Number(val) || 0);
+      return '$' + num.toLocaleString('es-CO');
+    }
+
+    function showToast(msg, icon = '✨') {
+      const el = document.getElementById('toast');
+      document.getElementById('toast-icon').textContent = icon;
+      document.getElementById('toast-msg').textContent = msg;
+      el.classList.remove('hidden');
+      el.classList.add('flex');
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => {
+        el.classList.add('hidden');
+        el.classList.remove('flex');
+      }, 2800);
+    }
+
+    function switchTab(tabName) {
+      ['dashboard', 'analytics', 'history', 'settings'].forEach(t => {
+        document.getElementById(`tab-${t}`).classList.toggle('hidden', t !== tabName);
+        const navBtn = document.getElementById(`nav-${t}`);
+        if (navBtn) {
+          if (t === tabName) {
+            navBtn.classList.add('text-emerald-400', 'font-bold');
+            navBtn.classList.remove('text-slate-400');
+          } else {
+            navBtn.classList.remove('text-emerald-400', 'font-bold');
+            navBtn.classList.add('text-slate-400');
+          }
+        }
+      });
+      renderAll();
+      if (tabName === 'analytics') {
+        setTimeout(() => renderCutsCharts(), 60);
+      }
+    }
+
+    // ==========================================
+    // GESTIÓN DE FORMAS DE PAGO (PUBLIC.CUENTAS)
+    // ==========================================
+    function openNewAccountModal() {
+      document.getElementById('acc-modal-name').value = '';
+      document.getElementById('acc-modal-emoji').value = '💳';
+      document.getElementById('acc-modal-color').value = '#10B981';
+      const modal = document.getElementById('account-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      setTimeout(() => document.getElementById('acc-modal-name').focus(), 100);
+    }
+
+    function closeNewAccountModal() {
+      const modal = document.getElementById('account-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function fillPresetAccount(name, emoji, color) {
+      document.getElementById('acc-modal-name').value = name;
+      document.getElementById('acc-modal-emoji').value = emoji;
+      document.getElementById('acc-modal-color').value = color;
+    }
+
+    async function confirmAddAccount() {
+      const nameInput = document.getElementById('acc-modal-name').value.trim();
+      const emojiInput = document.getElementById('acc-modal-emoji').value.trim() || '💳';
+      const colorInput = document.getElementById('acc-modal-color').value || '#10B981';
+
+      if (!nameInput) {
+        showToast('Escribe el nombre de la cuenta o tarjeta', '⚠️');
+        return;
+      }
+
+      if (isCloudConnected && sbClient) {
+        const { data, error } = await sbClient
+          .from('cuentas')
+          .insert([{ nombre: nameInput, icono: emojiInput, color: colorInput, activa: true }])
+          .select()
+          .single();
+
+        if (error) {
+          showToast('Error al guardar cuenta: ' + error.message, '⚠️');
+          return;
+        }
+        await syncFromSupabase();
+        populateModalDropdowns(data?.id);
+        closeNewAccountModal();
+        showToast(`Cuenta "${nameInput}" creada en Supabase`, emojiInput);
+      } else {
+        const newId = 'local_acc_' + Date.now();
+        state.accounts.push({ id: newId, nombre: nameInput, icono: emojiInput, color: colorInput, activa: true });
+        saveLocalBackup();
+        renderAll();
+        populateModalDropdowns(newId);
+        closeNewAccountModal();
+        showToast(`Cuenta "${nameInput}" agregada`, emojiInput);
+      }
+    }
+
+    async function deactivateAccount(accId) {
+      if (state.accounts.length <= 1) {
+        showToast('Debes mantener al menos una cuenta activa', '⚠️');
+        return;
+      }
+      if (isCloudConnected && sbClient) {
+        const { error } = await sbClient.from('cuentas').update({ activa: false }).eq('id', accId);
+        if (error) {
+          showToast('No se pudo desactivar: ' + error.message, '⚠️');
+          return;
+        }
+        await syncFromSupabase();
+        showToast('Cuenta desactivada en Supabase', '🗑️');
+      } else {
+        state.accounts = state.accounts.filter(a => a.id !== accId);
+        saveLocalBackup();
+        renderAll();
+        showToast('Cuenta eliminada', '🗑️');
+      }
+    }
+
+    // ==========================================
+    // MODAL DE MOVIMIENTO Y TECLADO COP
+    // ==========================================
+    function openTransactionModal(editTx = null) {
+      const modal = document.getElementById('tx-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+
+      if (editTx && editTx.id) {
+        modalState.editingId = editTx.id;
+        modalState.type = editTx.tipo === 'ingreso' ? 'ingreso' : 'gasto';
+        modalState.amountStr = String(editTx.monto || '0');
+        modalState.categoryId = editTx.categoria || (modalState.type === 'ingreso' ? 'salario' : 'comida');
+        document.getElementById('tx-title').value = editTx.nota || '';
+        document.getElementById('tx-date').value = editTx.fecha || todayISO();
+        populateModalDropdowns(editTx.cuenta_id);
+        document.getElementById('tx-member').value = RESPONSABLES.includes(editTx.responsable) ? editTx.responsable : 'Yo';
+      } else if (editTx) {
+        // Prellenado desde entrada rápida por voz/texto
+        modalState.editingId = null;
+        modalState.type = editTx.tipo === 'ingreso' ? 'ingreso' : 'gasto';
+        modalState.amountStr = String(editTx.monto || '0');
+        modalState.categoryId = editTx.categoria || (modalState.type === 'ingreso' ? 'salario' : 'comida');
+        document.getElementById('tx-title').value = editTx.nota || '';
+        document.getElementById('tx-date').value = editTx.fecha || todayISO();
+        populateModalDropdowns(editTx.cuenta_id || state.accounts[0]?.id);
+        document.getElementById('tx-member').value = RESPONSABLES.includes(editTx.responsable) ? editTx.responsable : 'Yo';
+      } else {
+        modalState.editingId = null;
+        modalState.type = 'gasto';
+        modalState.amountStr = '0';
+        modalState.categoryId = 'comida';
+        document.getElementById('tx-title').value = '';
+        document.getElementById('tx-date').value = todayISO();
+        populateModalDropdowns(state.accounts[0]?.id);
+        document.getElementById('tx-member').value = 'Yo';
+      }
+
+      updateModalUI();
+    }
+
+    function closeTransactionModal() {
+      const modal = document.getElementById('tx-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function setModalType(type) {
+      modalState.type = type === 'ingreso' ? 'ingreso' : 'gasto';
+      modalState.categoryId = modalState.type === 'ingreso' ? 'salario' : 'comida';
+      updateModalUI();
+    }
+
+    function populateModalDropdowns(selectedAccId) {
+      const accSelect = document.getElementById('tx-account');
+      if (!state.accounts.length) {
+        accSelect.innerHTML = `<option value="">Sin cuenta (crea una con +)</option>`;
+        return;
+      }
+      accSelect.innerHTML = state.accounts
+        .map(a => `<option value="${a.id}">${a.icono || '💳'} ${a.nombre}</option>`)
+        .join('');
+      if (selectedAccId && state.accounts.some(a => a.id === selectedAccId)) {
+        accSelect.value = selectedAccId;
+      }
+    }
+
+    function updateModalUI() {
+      const isExp = modalState.type === 'gasto';
+      const btnExp = document.getElementById('btn-type-expense');
+      const btnInc = document.getElementById('btn-type-income');
+
+      btnExp.textContent = 'Gasto';
+      btnInc.textContent = 'Ingreso';
+
+      btnExp.className = isExp
+        ? 'px-4 py-1.5 rounded-xl text-xs font-bold bg-rose-500 text-white shadow'
+        : 'px-4 py-1.5 rounded-xl text-xs font-bold text-slate-400';
+
+      btnInc.className = !isExp
+        ? 'px-4 py-1.5 rounded-xl text-xs font-bold bg-emerald-500 text-black shadow'
+        : 'px-4 py-1.5 rounded-xl text-xs font-bold text-slate-400';
+
+      document.getElementById('modal-amount-label').textContent = isExp ? 'Monto del Gasto' : 'Monto del Ingreso';
+      const disp = document.getElementById('modal-amount-display');
+      disp.textContent = formatCOP(modalState.amountStr);
+      disp.className = `text-4xl font-black tracking-tight mt-0.5 ${isExp ? 'text-white' : 'text-emerald-400'}`;
+
+      const strip = document.getElementById('modal-categories-strip');
+      strip.innerHTML = state.categories
+        .map(cat => {
+          const active = cat.id === modalState.categoryId;
+          return `
+            <button type="button" onclick="selectModalCategory('${cat.id}')"
+              class="px-3 py-2 rounded-2xl text-xs font-semibold flex items-center gap-1.5 shrink-0 border transition-all ${
+                active
+                  ? 'bg-emerald-500 text-black border-emerald-400 scale-105 shadow-md'
+                  : 'bg-slate-900 border-slate-800 text-slate-300'
+              }">
+              <span>${cat.emoji}</span>
+              <span>${cat.name}</span>
+            </button>
+          `;
+        })
+        .join('');
+    }
+
+    function selectModalCategory(catId) {
+      modalState.categoryId = catId;
+      updateModalUI();
+    }
+
+    function keypadPress(key) {
+      if (key === 'C') {
+        modalState.amountStr = '0';
+      } else if (key === 'DEL') {
+        modalState.amountStr = modalState.amountStr.length > 1 ? modalState.amountStr.slice(0, -1) : '0';
+      } else if (key === '000') {
+        if (modalState.amountStr !== '0') modalState.amountStr += '000';
+      } else {
+        modalState.amountStr = modalState.amountStr === '0' ? key : modalState.amountStr + key;
+      }
+      updateModalUI();
+    }
+
+    async function saveTransaction() {
+      const monto = parseFloat(modalState.amountStr);
+      if (!monto || monto <= 0) {
+        showToast('Ingresa un valor mayor a $0', '⚠️');
+        return;
+      }
+
+      const catObj = state.categories.find(c => c.id === modalState.categoryId);
+      const rawNote = document.getElementById('tx-title').value.trim();
+      const nota = rawNote || (catObj ? catObj.name : 'Movimiento');
+      const cuentaVal = document.getElementById('tx-account').value || null;
+      const responsable = document.getElementById('tx-member').value || 'Yo';
+      const fechaDate = document.getElementById('tx-date').value || todayISO();
+      const fechaISO = `${fechaDate}T${new Date().toTimeString().slice(0, 8)}`;
+
+      const rowPayload = {
+        fecha: fechaISO,
+        monto,
+        tipo: modalState.type,
+        categoria: modalState.categoryId,
+        cuenta_id: cuentaVal || null,
+        responsable,
+        nota
+      };
+
+      if (isCloudConnected && sbClient) {
+        if (modalState.editingId) {
+          const { error } = await sbClient.from('movimientos').update(rowPayload).eq('id', modalState.editingId);
+          if (error) {
+            showToast('Error al actualizar: ' + error.message, '⚠️');
+            return;
+          }
+          showToast('Movimiento actualizado en Supabase');
+        } else {
+          const { error } = await sbClient.from('movimientos').insert([rowPayload]);
+          if (error) {
+            showToast('Error al guardar: ' + error.message, '⚠️');
+            return;
+          }
+          showToast('Guardado en Supabase');
+        }
+        await syncFromSupabase();
+      } else {
+        if (modalState.editingId) {
+          state.transactions = state.transactions.map(t =>
+            t.id === modalState.editingId ? { ...t, ...rowPayload, fecha: fechaDate } : t
+          );
+        } else {
+          state.transactions.unshift({
+            id: 'local_tx_' + Date.now(),
+            ...rowPayload,
+            fecha: fechaDate
+          });
+        }
+        saveLocalBackup();
+        renderAll();
+        showToast('Guardado en modo local');
+      }
+
+      closeTransactionModal();
+    }
+
+    async function deleteTransaction(id) {
+      if (isCloudConnected && sbClient) {
+        const { error } = await sbClient.from('movimientos').delete().eq('id', id);
+        if (error) {
+          showToast('Error al eliminar: ' + error.message, '⚠️');
+          return;
+        }
+        await syncFromSupabase();
+        showToast('Movimiento eliminado de Supabase', '🗑️');
+      } else {
+        state.transactions = state.transactions.filter(t => t.id !== id);
+        saveLocalBackup();
+        renderAll();
+        showToast('Movimiento eliminado', '🗑️');
+      }
+    }
+
+    // ==========================================
+    // CIERRE DE CORTES (PUBLIC.CORTES)
+    // ==========================================
+    function getCurrentPeriodTotals() {
+      let totalIngresos = 0;
+      let totalGastos = 0;
+      const porCategoria = {};
+      const porCuenta = {};
+      const porResponsable = { Yo: 0, Pareja: 0, Nosotros: 0 };
+
+      state.transactions.forEach(tx => {
+        const amt = Number(tx.monto) || 0;
+        if (tx.tipo === 'ingreso') {
+          totalIngresos += amt;
+        } else {
+          totalGastos += amt;
+          porCategoria[tx.categoria] = (porCategoria[tx.categoria] || 0) + amt;
+          if (tx.cuenta_id) {
+            porCuenta[tx.cuenta_id] = (porCuenta[tx.cuenta_id] || 0) + amt;
+          }
+          const resp = RESPONSABLES.includes(tx.responsable) ? tx.responsable : 'Yo';
+          porResponsable[resp] = (porResponsable[resp] || 0) + amt;
+        }
+      });
+
+      return {
+        totalIngresos,
+        totalGastos,
+        balanceNeto: totalIngresos - totalGastos,
+        porCategoria,
+        porCuenta,
+        porResponsable
+      };
+    }
+
+    function openCloseCutModal() {
+      if (!state.transactions.length) {
+        showToast('No hay movimientos en el periodo actual para cerrar', '⚠️');
+        return;
+      }
+
+      const totals = getCurrentPeriodTotals();
+      const defaultName = new Date().toLocaleDateString('es-CO', { month: 'long', year: 'numeric' });
+      document.getElementById('cut-name-input').value = defaultName.charAt(0).toUpperCase() + defaultName.slice(1);
+      document.getElementById('cut-preview-count').textContent = `${state.transactions.length} movimientos`;
+      document.getElementById('cut-preview-income').textContent = formatCOP(totals.totalIngresos);
+      document.getElementById('cut-preview-expense').textContent = formatCOP(totals.totalGastos);
+
+      const modal = document.getElementById('close-cut-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeCloseCutModal() {
+      const modal = document.getElementById('close-cut-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    async function confirmCloseCut() {
+      const cutName = document.getElementById('cut-name-input').value.trim() || `Corte ${todayISO()}`;
+      const totals = getCurrentPeriodTotals();
+
+      const detalleJson = {
+        categorias: totals.porCategoria,
+        cuentas: totals.porCuenta,
+        responsables: totals.porResponsable,
+        movimientos: state.transactions.map(tx => {
+          const catObj = state.categories.find(c => c.id === tx.categoria);
+          const accObj = state.accounts.find(a => a.id === tx.cuenta_id);
+          return {
+            fecha: tx.fecha,
+            monto: tx.monto,
+            tipo: tx.tipo,
+            categoria: tx.categoria,
+            categoria_nombre: catObj ? `${catObj.emoji} ${catObj.name}` : tx.categoria,
+            cuenta_nombre: accObj ? `${accObj.icono || '💳'} ${accObj.nombre}` : 'General',
+            responsable: tx.responsable,
+            nota: tx.nota
+          };
+        })
+      };
+
+      const cutPayload = {
+        nombre: cutName,
+        fecha_cierre: new Date().toISOString(),
+        total_ingresos: totals.totalIngresos,
+        total_gastos: totals.totalGastos,
+        detalle_json: detalleJson
+      };
+
+      if (isCloudConnected && sbClient) {
+        const { error: insertErr } = await sbClient.from('cortes').insert([cutPayload]);
+        if (insertErr) {
+          showToast('No se pudo guardar el corte: ' + insertErr.message, '⚠️');
+          return;
+        }
+
+        const idsToDelete = state.transactions.map(t => t.id).filter(Boolean);
+        if (idsToDelete.length) {
+          const { error: delErr } = await sbClient.from('movimientos').delete().in('id', idsToDelete);
+          if (delErr) {
+            showToast('Corte guardado, pero hubo error limpiando movimientos: ' + delErr.message, '⚠️');
+          }
+        }
+
+        await syncFromSupabase();
+        closeCloseCutModal();
+        showToast(`Corte "${cutName}" archivado en Supabase`, '✂️');
+        switchTab('analytics');
+      } else {
+        state.cuts.unshift({
+          id: 'local_cut_' + Date.now(),
+          ...cutPayload
+        });
+        state.transactions = [];
+        saveLocalBackup();
+        closeCloseCutModal();
+        renderAll();
+        showToast(`Corte "${cutName}" cerrado y periodo reiniciado`, '✂️');
+        switchTab('analytics');
+      }
+    }
+
+    async function deleteCut(cutId) {
+      if (isCloudConnected && sbClient) {
+        const { error } = await sbClient.from('cortes').delete().eq('id', cutId);
+        if (error) {
+          showToast('No se pudo borrar el corte: ' + error.message, '⚠️');
+          return;
+        }
+        await syncFromSupabase();
+        closeCutDetail();
+        showToast('Corte eliminado de Supabase', '🗑️');
+      } else {
+        state.cuts = state.cuts.filter(c => c.id !== cutId);
+        saveLocalBackup();
+        closeCutDetail();
+        renderAll();
+        showToast('Corte eliminado', '🗑️');
+      }
+    }
+
+    function openCutDetail(cutId) {
+      const cut = state.cuts.find(c => c.id === cutId);
+      if (!cut) return;
+
+      const card = document.getElementById('selected-cut-detail-card');
+      card.classList.remove('hidden');
+
+      const dateStr = cut.fecha_cierre ? new Date(cut.fecha_cierre).toLocaleDateString('es-CO') : '';
+      document.getElementById('cut-detail-title').textContent = `${cut.nombre} (${dateStr})`;
+
+      const net = (Number(cut.total_ingresos) || 0) - (Number(cut.total_gastos) || 0);
+      document.getElementById('cut-detail-summary').innerHTML = `
+        <div class="p-2.5 rounded-2xl bg-slate-800/70">
+          <span class="text-[10px] text-emerald-400 block">Ingresos</span>
+          <strong class="text-xs text-emerald-400">${formatCOP(cut.total_ingresos)}</strong>
+        </div>
+        <div class="p-2.5 rounded-2xl bg-slate-800/70">
+          <span class="text-[10px] text-rose-400 block">Gastos</span>
+          <strong class="text-xs text-rose-400">${formatCOP(cut.total_gastos)}</strong>
+        </div>
+        <div class="p-2.5 rounded-2xl bg-slate-800/70">
+          <span class="text-[10px] text-slate-400 block">Neto</span>
+          <strong class="text-xs text-white">${formatCOP(net)}</strong>
+        </div>
+      `;
+
+      const catsObj = cut.detalle_json?.categorias || {};
+      const catEntries = Object.entries(catsObj).sort((a, b) => b[1] - a[1]);
+      document.getElementById('cut-detail-categories').innerHTML = catEntries.length
+        ? `<p class="text-[11px] font-bold text-slate-400 uppercase">Por Categoría</p>` +
+          catEntries.map(([catId, val]) => {
+            const c = state.categories.find(x => x.id === catId);
+            const label = c ? `${c.emoji} ${c.name}` : catId;
+            return `<div class="flex justify-between text-xs py-1 px-2.5 rounded-xl bg-slate-800/40"><span>${label}</span><strong>${formatCOP(val)}</strong></div>`;
+          }).join('')
+        : '';
+
+      const movs = cut.detalle_json?.movimientos || [];
+      document.getElementById('cut-detail-movements').innerHTML = movs.length
+        ? movs.map(m => `
+            <div class="py-2 flex items-center justify-between text-xs">
+              <div class="min-w-0 pr-2">
+                <p class="font-semibold text-white truncate">${m.nota || 'Movimiento'}</p>
+                <p class="text-[10px] text-slate-400">${m.fecha || ''} • ${m.cuenta_nombre || ''} • ${m.responsable || ''}</p>
+              </div>
+              <span class="font-bold shrink-0 ${m.tipo === 'ingreso' ? 'text-emerald-400' : 'text-rose-300'}">
+                ${m.tipo === 'ingreso' ? '+' : '-'}${formatCOP(m.monto)}
+              </span>
+            </div>
+          `).join('')
+        : `<p class="text-xs text-slate-500 py-2">Sin detalle de movimientos archivados.</p>`;
+
+      card.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+
+    function closeCutDetail() {
+      document.getElementById('selected-cut-detail-card').classList.add('hidden');
+    }
+
+    // ==========================================
+    // PARSER INTELIGENTE DE VOZ Y TEXTO NATURAL
+    // ==========================================
+    function processSmartInput() {
+      const input = document.getElementById('smart-input');
+      const text = input.value.trim();
+      if (!text) {
+        openTransactionModal();
+        return;
+      }
+
+      const lower = text.toLowerCase();
+      let monto = 0;
+
+      const mMatch = lower.match(/(\d+(?:[.,]\d+)?)\s*(millon|millones|m)\b/i);
+      const kMatch = lower.match(/(\d+(?:[.,]\d+)?)\s*(mil|k|lucas)/i);
+
+      if (mMatch) {
+        monto = Math.round(parseFloat(mMatch[1].replace(',', '.')) * 1000000);
+      } else if (kMatch) {
+        monto = Math.round(parseFloat(kMatch[1].replace(',', '.')) * 1000);
+      } else {
+        const cleanNums = lower.replace(/\./g, '').match(/(\d+)/);
+        if (cleanNums) monto = parseInt(cleanNums[1], 10);
+      }
+
+      const tipo = (lower.includes('ingreso') || lower.includes('salario') || lower.includes('quincena') || lower.includes('pagaron'))
+        ? 'ingreso'
+        : 'gasto';
+
+      let categoria = tipo === 'ingreso' ? 'salario' : 'comida';
+      if (lower.includes('mercado') || lower.includes('d1') || lower.includes('exito') || lower.includes('ara')) categoria = 'mercado';
+      else if (lower.includes('uber') || lower.includes('taxi') || lower.includes('gasolina') || lower.includes('bus') || lower.includes('transmi')) categoria = 'transporte';
+      else if (lower.includes('arriendo') || lower.includes('luz') || lower.includes('agua') || lower.includes('internet')) categoria = 'hogar';
+      else if (lower.includes('cine') || lower.includes('cerveza') || lower.includes('bar') || lower.includes('salida')) categoria = 'salidas';
+      else if (lower.includes('drogueria') || lower.includes('medico') || lower.includes('salud')) categoria = 'salud';
+      else if (lower.includes('perro') || lower.includes('gato')) categoria = 'mascotas';
+
+      let cuenta_id = state.accounts[0]?.id || '';
+      for (const acc of state.accounts) {
+        const firstWord = (acc.nombre || '').toLowerCase().split(' ')[0];
+        if (lower.includes((acc.nombre || '').toLowerCase()) || (firstWord.length > 1 && lower.includes(firstWord))) {
+          cuenta_id = acc.id;
+          break;
+        }
+      }
+
+      let responsable = 'Yo';
+      if (lower.includes('pareja') || lower.includes('ella') || lower.includes('el')) responsable = 'Pareja';
+      if (lower.includes('nosotros') || lower.includes('ambos') || lower.includes('compartido')) responsable = 'Nosotros';
+
+      let nota = text
+        .replace(/(\d+(?:[.,]\d+)?)\s*(millon|millones|m|mil|k|lucas)/gi, '')
+        .replace(/\b\d[\d.,]*\b/g, '')
+        .replace(/\b(con|en|por|de|nequi|bancolombia|daviplata|efectivo|nu|nubank|tarjeta|compartido|nosotros|pareja)\b/gi, ' ')
+        .replace(/\s+/g, ' ')
+        .trim();
+
+      if (!nota) {
+        const cat = state.categories.find(c => c.id === categoria);
+        nota = cat ? cat.name : (tipo === 'ingreso' ? 'Ingreso' : 'Gasto');
+      } else {
+        nota = nota.charAt(0).toUpperCase() + nota.slice(1);
+      }
+
+      input.value = '';
+      openTransactionModal({
+        id: null,
+        nota,
+        monto: monto || 0,
+        tipo,
+        categoria,
+        cuenta_id,
+        responsable,
+        fecha: todayISO()
+      });
+      showToast('Datos detectados inteligentemente', '⚡');
+    }
+
+    function toggleVoiceDictation() {
+      const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SpeechRecognition) {
+        showToast('Usa el micrófono del teclado de tu iPhone en la barra', '🎙️');
+        document.getElementById('smart-input').focus();
+        return;
+      }
+
+      const recognition = new SpeechRecognition();
+      recognition.lang = 'es-CO';
+      recognition.onstart = () => showToast('Escuchando... Di ej: "Almuerzo 25 mil con Nu"', '🎙️');
+      recognition.onresult = (e) => {
+        const transcript = e.results[0][0].transcript;
+        document.getElementById('smart-input').value = transcript;
+        processSmartInput();
+      };
+      recognition.start();
+    }
+
+    // ==========================================
+    // GRÁFICAS COMPARATIVAS DE CORTES (CHART.JS)
+    // ==========================================
+    function renderCutsCharts() {
+      const compCanvas = document.getElementById('chart-cuts-comparison');
+      const trendCanvas = document.getElementById('chart-cuts-trend');
+      if (!compCanvas || !trendCanvas || !window.Chart) return;
+
+      const chronologicalCuts = [...state.cuts].reverse();
+      const currentTotals = getCurrentPeriodTotals();
+
+      const labels = chronologicalCuts.map(c => c.nombre);
+      const incomesData = chronologicalCuts.map(c => Number(c.total_ingresos) || 0);
+      const expensesData = chronologicalCuts.map(c => Number(c.total_gastos) || 0);
+
+      // Incluir el periodo actual al final para comparar en vivo
+      labels.push('Actual');
+      incomesData.push(currentTotals.totalIngresos);
+      expensesData.push(currentTotals.totalGastos);
+
+      if (comparisonChartInstance) {
+        comparisonChartInstance.destroy();
+      }
+      comparisonChartInstance = new Chart(compCanvas.getContext('2d'), {
+        type: 'bar',
+        data: {
+          labels,
+          datasets: [
+            {
+              label: 'Ingresos',
+              data: incomesData,
+              backgroundColor: 'rgba(16, 185, 129, 0.8)',
+              borderRadius: 8
+            },
+            {
+              label: 'Gastos',
+              data: expensesData,
+              backgroundColor: 'rgba(244, 63, 94, 0.8)',
+              borderRadius: 8
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { labels: { color: '#cbd5e1', font: { size: 11 } } }
+          },
+          scales: {
+            x: { ticks: { color: '#94a3b8', font: { size: 10 } }, grid: { display: false } },
+            y: { ticks: { color: '#94a3b8', font: { size: 10 } }, grid: { color: 'rgba(148,163,184,0.12)' } }
+          }
+        }
+      });
+
+      if (trendChartInstance) {
+        trendChartInstance.destroy();
+      }
+      trendChartInstance = new Chart(trendCanvas.getContext('2d'), {
+        type: 'line',
+        data: {
+          labels,
+          datasets: [
+            {
+              label: 'Gastos por corte',
+              data: expensesData,
+              borderColor: '#f59e0b',
+              backgroundColor: 'rgba(245, 158, 11, 0.18)',
+              tension: 0.35,
+              fill: true,
+              pointRadius: 4,
+              pointBackgroundColor: '#fbbf24'
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { labels: { color: '#cbd5e1', font: { size: 11 } } }
+          },
+          scales: {
+            x: { ticks: { color: '#94a3b8', font: { size: 10 } }, grid: { display: false } },
+            y: { ticks: { color: '#94a3b8', font: { size: 10 } }, grid: { color: 'rgba(148,163,184,0.12)' } }
+          }
+        }
+      });
+    }
+
+    // ==========================================
+    // RENDERIZADO GENERAL
+    // ==========================================
+    function renderAll() {
+      document.getElementById('header-space-name').textContent = state.spaceName;
+      document.getElementById('setting-space-name').value = state.spaceName;
+      document.getElementById('setting-budget').value = state.monthlyBudget;
+      document.getElementById('metric-budget-label').textContent = formatCOP(state.monthlyBudget);
+
+      const emptyBanner = document.getElementById('empty-accounts-banner');
+      if (emptyBanner) {
+        emptyBanner.classList.toggle('hidden', state.accounts.length > 0);
+      }
+
+      const now = new Date();
+      const todayStr = todayISO();
+      const dayOfWeek = now.getDay() || 7;
+      const startOfWeek = new Date(now);
+      startOfWeek.setDate(now.getDate() - dayOfWeek + 1);
+      const startOfWeekStr = startOfWeek.toISOString().split('T')[0];
+
+      let spentToday = 0;
+      let spentWeek = 0;
+
+      state.transactions.sort((a, b) => new Date(b.fecha) - new Date(a.fecha));
+      state.transactions.forEach(tx => {
+        const amt = Number(tx.monto) || 0;
+        if (tx.tipo === 'gasto') {
+          if (tx.fecha === todayStr) spentToday += amt;
+          if (tx.fecha >= startOfWeekStr && tx.fecha <= todayStr) spentWeek += amt;
+        }
+      });
+
+      const period = getCurrentPeriodTotals();
+      const budget = Math.max(1, Number(state.monthlyBudget) || 2500000);
+      const pct = Math.min(100, Math.round((period.totalGastos / budget) * 100));
+      const remaining = Math.max(0, budget - period.totalGastos);
+      const daysInMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
+      const remainingDays = Math.max(1, daysInMonth - now.getDate() + 1);
+      const safeDaily = remaining / remainingDays;
+
+      document.getElementById('metric-period-income').textContent = formatCOP(period.totalIngresos);
+      document.getElementById('metric-period-expense').textContent = formatCOP(period.totalGastos);
+      document.getElementById('metric-period-net').textContent = formatCOP(period.balanceNeto);
+      document.getElementById('metric-month-pct').textContent = `${pct}% del tope`;
+      document.getElementById('metric-safe-daily').textContent = `Sug: ${formatCOP(safeDaily)}/día`;
+      document.getElementById('metric-remaining').textContent = formatCOP(remaining);
+      document.getElementById('metric-today').textContent = formatCOP(spentToday);
+      document.getElementById('metric-week').textContent = formatCOP(spentWeek);
+
+      const bar = document.getElementById('budget-progress-bar');
+      bar.style.width = `${pct}%`;
+      bar.className = `h-full rounded-full transition-all duration-500 ${
+        pct >= 90 ? 'bg-rose-500' : pct >= 75 ? 'bg-amber-500' : 'bg-emerald-500'
+      }`;
+
+      // Strip de Cuentas en Inicio
+      const accStrip = document.getElementById('dashboard-accounts-strip');
+      if (!state.accounts.length) {
+        accStrip.innerHTML = `<button onclick="seedBaseAccounts(true)" class="px-3.5 py-2 rounded-2xl bg-emerald-500/15 text-emerald-400 text-xs font-bold">+ Crear cuentas base</button>`;
+      } else {
+        accStrip.innerHTML = state.accounts.map(acc => {
+          const spent = period.porCuenta[acc.id] || 0;
+          return `
+            <div class="px-3.5 py-2.5 rounded-2xl bg-slate-800/70 border border-slate-700/70 shrink-0 min-w-[125px]">
+              <div class="flex items-center gap-1.5 text-xs font-semibold truncate">
+                <span>${acc.icono || '💳'}</span>
+                <span class="truncate">${acc.nombre}</span>
+              </div>
+              <p class="text-sm font-black mt-1 text-white">${formatCOP(spent)}</p>
+            </div>
+          `;
+        }).join('');
+      }
+
+      // Top Categorías del periodo actual
+      const sortedCats = Object.entries(period.porCategoria)
+        .map(([id, val]) => {
+          const c = state.categories.find(x => x.id === id) || { name: 'Otros', emoji: '📌', color: '#64748B' };
+          return { ...c, value: val, pct: period.totalGastos > 0 ? Math.round((val / period.totalGastos) * 100) : 0 };
+        })
+        .sort((a, b) => b.value - a.value);
+
+      const topCatEl = document.getElementById('dashboard-top-categories');
+      if (!sortedCats.length) {
+        topCatEl.innerHTML = `<p class="text-xs text-slate-500 text-center py-3">Sin gastos en este periodo todavía.</p>`;
+      } else {
+        topCatEl.innerHTML = sortedCats.slice(0, 4).map(c => `
+          <div class="space-y-1">
+            <div class="flex items-center justify-between text-xs">
+              <span class="font-semibold">${c.emoji} ${c.name}</span>
+              <span class="font-bold">${formatCOP(c.value)} <span class="text-slate-400 font-normal">(${c.pct}%)</span></span>
+            </div>
+            <div class="w-full h-1.5 rounded-full bg-slate-800 overflow-hidden">
+              <div class="h-full rounded-full" style="width:${c.pct}%; background-color:${c.color}"></div>
+            </div>
+          </div>
+        `).join('');
+      }
+
+      // Actividad reciente del periodo actual
+      const recentEl = document.getElementById('dashboard-recent-list');
+      if (!state.transactions.length) {
+        recentEl.innerHTML = `<p class="text-xs text-slate-500 text-center py-6">Periodo limpio. Toca ＋ para registrar tu primer movimiento.</p>`;
+      } else {
+        recentEl.innerHTML = state.transactions.slice(0, 6).map(tx => renderTxItem(tx, false)).join('');
+      }
+
+      // Histórico de cortes
+      document.getElementById('cuts-count-badge').textContent = `${state.cuts.length} ${state.cuts.length === 1 ? 'corte' : 'cortes'}`;
+      const cutsListEl = document.getElementById('cuts-history-list');
+      if (!state.cuts.length) {
+        cutsListEl.innerHTML = `<p class="text-xs text-slate-500 text-center py-5">Aún no has cerrado cortes. Usa el botón "Cerrar Corte" cuando termines un ciclo.</p>`;
+      } else {
+        cutsListEl.innerHTML = state.cuts.map(cut => {
+          const net = (Number(cut.total_ingresos) || 0) - (Number(cut.total_gastos) || 0);
+          const dateLabel = cut.fecha_cierre ? new Date(cut.fecha_cierre).toLocaleDateString('es-CO') : '';
+          return `
+            <div class="p-3.5 rounded-2xl bg-slate-800/60 border border-slate-700/60 flex items-center justify-between gap-2">
+              <div onclick="openCutDetail('${cut.id}')" class="min-w-0 flex-1 cursor-pointer">
+                <p class="font-bold text-sm text-white truncate">${cut.nombre}</p>
+                <p class="text-[11px] text-slate-400">
+                  Cerrado: ${dateLabel} • Ing: <span class="text-emerald-400">${formatCOP(cut.total_ingresos)}</span> • Gas: <span class="text-rose-400">${formatCOP(cut.total_gastos)}</span>
+                </p>
+              </div>
+              <div class="flex items-center gap-2 shrink-0">
+                <span class="text-xs font-extrabold ${net >= 0 ? 'text-emerald-400' : 'text-rose-400'}">${formatCOP(net)}</span>
+                <button onclick="openCutDetail('${cut.id}')" class="px-2 py-1 rounded-xl bg-slate-700/80 text-[11px] text-slate-200 font-semibold">Ver</button>
+                <button onclick="deleteCut('${cut.id}')" class="p-1.5 rounded-xl text-slate-500 hover:text-rose-400 text-xs">✕</button>
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      // Responsables y Cuentas en pestaña Cortes/Analítica
+      document.getElementById('analytics-members-list').innerHTML = RESPONSABLES.map(m => {
+        const val = period.porResponsable[m] || 0;
+        const p = period.totalGastos > 0 ? Math.round((val / period.totalGastos) * 100) : 0;
+        return `
+          <div class="flex items-center justify-between p-3 rounded-2xl bg-slate-800/50 text-xs">
+            <span class="font-semibold">${RESPONSABLE_EMOJI[m] || '👤'} ${m}</span>
+            <span class="font-bold">${formatCOP(val)} <span class="text-slate-400">(${p}%)</span></span>
+          </div>
+        `;
+      }).join('');
+
+      document.getElementById('analytics-accounts-list').innerHTML = state.accounts.map(a => {
+        const val = period.porCuenta[a.id] || 0;
+        return `
+          <div class="flex items-center justify-between p-3 rounded-2xl bg-slate-800/50 text-xs">
+            <span class="font-semibold">${a.icono || '💳'} ${a.nombre}</span>
+            <span class="font-bold text-emerald-400">${formatCOP(val)}</span>
+          </div>
+        `;
+      }).join('');
+
+      // Filtros de Historial
+      updateFilterDropdowns();
+      renderFilteredHistory();
+
+      // Cuentas en Ajustes
+      document.getElementById('settings-accounts-list').innerHTML = state.accounts.length
+        ? state.accounts.map(acc => `
+            <div class="flex items-center justify-between p-3 rounded-2xl bg-slate-800/60 border border-slate-700/60">
+              <div class="flex items-center gap-2.5">
+                <span class="w-3 h-3 rounded-full" style="background-color:${acc.color || '#10B981'}"></span>
+                <span class="text-base">${acc.icono || '💳'}</span>
+                <div>
+                  <p class="text-xs font-bold text-white">${acc.nombre}</p>
+                  <p class="text-[10px] text-slate-400">Gasto periodo: ${formatCOP(period.porCuenta[acc.id] || 0)}</p>
+                </div>
+              </div>
+              <button onclick="deactivateAccount('${acc.id}')" class="px-2.5 py-1.5 rounded-xl bg-rose-500/10 text-rose-400 text-xs font-semibold">
+                Quitar
+              </button>
+            </div>
+          `).join('')
+        : `<p class="text-xs text-slate-400 text-center py-3">Sin cuentas activas. Toca "+ Base" para crear Nequi, Bancolombia, Nu y Efectivo.</p>`;
+
+      document.getElementById('settings-categories-pills').innerHTML = state.categories.map(c => `
+        <span class="px-3 py-1.5 rounded-2xl bg-slate-800 border border-slate-700 text-xs font-medium">
+          ${c.emoji} ${c.name}
+        </span>
+      `).join('');
+    }
+
+    function renderTxItem(tx, showDelete = true) {
+      const cat = state.categories.find(c => c.id === tx.categoria) || { emoji: '💸', name: 'Movimiento', color: '#64748B' };
+      const acc = state.accounts.find(a => a.id === tx.cuenta_id) || { icono: '💳', nombre: 'Cuenta' };
+      const respEmoji = RESPONSABLE_EMOJI[tx.responsable] || '🙋‍♂️';
+      const isInc = tx.tipo === 'ingreso';
+      const safeJson = JSON.stringify(tx).replace(/'/g, "&apos;");
+
+      return `
+        <div class="py-3 flex items-center justify-between gap-2">
+          <div onclick='openTransactionModal(${safeJson})' class="flex items-center gap-3 min-w-0 flex-1 cursor-pointer">
+            <div class="w-10 h-10 rounded-2xl flex items-center justify-center text-lg shrink-0" style="background-color:${cat.color}25">
+              ${cat.emoji}
+            </div>
+            <div class="min-w-0">
+              <p class="font-semibold text-sm text-white truncate">${tx.nota || cat.name}</p>
+              <p class="text-[11px] text-slate-400 truncate">
+                ${acc.icono || '💳'} ${acc.nombre} • ${respEmoji} ${tx.responsable || 'Yo'} • ${tx.fecha || ''}
+              </p>
+            </div>
+          </div>
+          <div class="flex items-center gap-2 shrink-0">
+            <span class="font-bold text-sm ${isInc ? 'text-emerald-400' : 'text-white'}">
+              ${isInc ? '+' : '-'}${formatCOP(tx.monto)}
+            </span>
+            ${showDelete ? `<button onclick="deleteTransaction('${tx.id}')" class="p-1.5 rounded-xl text-slate-500 hover:text-rose-400">✕</button>` : ''}
+          </div>
+        </div>
+      `;
+    }
+
+    function updateFilterDropdowns() {
+      const fAcc = document.getElementById('filter-account');
+      const currAcc = fAcc.value;
+      fAcc.innerHTML = `<option value="all">Todas las Cuentas</option>` +
+        state.accounts.map(a => `<option value="${a.id}">${a.icono || '💳'} ${a.nombre}</option>`).join('');
+      fAcc.value = currAcc || 'all';
+
+      const fCat = document.getElementById('filter-category');
+      const currCat = fCat.value;
+      fCat.innerHTML = `<option value="all">Categorías</option>` +
+        state.categories.map(c => `<option value="${c.id}">${c.emoji} ${c.name}</option>`).join('');
+      fCat.value = currCat || 'all';
+
+      const fMem = document.getElementById('filter-member');
+      const currMem = fMem.value;
+      fMem.innerHTML = `<option value="all">Personas</option>` +
+        RESPONSABLES.map(m => `<option value="${m}">${RESPONSABLE_EMOJI[m]} ${m}</option>`).join('');
+      fMem.value = currMem || 'all';
+    }
+
+    function renderFilteredHistory() {
+      const q = document.getElementById('filter-search').value.toLowerCase();
+      const acc = document.getElementById('filter-account').value;
+      const cat = document.getElementById('filter-category').value;
+      const mem = document.getElementById('filter-member').value;
+
+      const filtered = state.transactions.filter(tx => {
+        if (q && !(tx.nota || '').toLowerCase().includes(q)) return false;
+        if (acc !== 'all' && tx.cuenta_id !== acc) return false;
+        if (cat !== 'all' && tx.categoria !== cat) return false;
+        if (mem !== 'all' && tx.responsable !== mem) return false;
+        return true;
+      });
+
+      const sum = filtered.reduce((s, t) => s + (t.tipo === 'ingreso' ? Number(t.monto) : -Number(t.monto)), 0);
+      document.getElementById('history-count').textContent = `${filtered.length} movimientos`;
+      document.getElementById('history-sum').textContent = `Balance: ${formatCOP(sum)}`;
+
+      const listEl = document.getElementById('history-full-list');
+      listEl.innerHTML = filtered.length
+        ? filtered.map(tx => renderTxItem(tx, true)).join('')
+        : `<p class="text-xs text-slate-500 text-center py-8">No se encontraron movimientos con este filtro.</p>`;
+    }
+
+    function saveGeneralSettings() {
+      state.spaceName = document.getElementById('setting-space-name').value.trim() || 'Nuestras Finanzas';
+      state.monthlyBudget = Number(document.getElementById('setting-budget').value) || 2500000;
+      saveLocalBackup();
+      renderAll();
+      showToast('Ajustes guardados');
+    }
+
+    function addCustomCategory() {
+      const emoji = document.getElementById('new-cat-emoji').value.trim() || '✨';
+      const name = document.getElementById('new-cat-name').value.trim();
+      if (!name) return;
+      state.categories.push({
+        id: name.toLowerCase().replace(/[^a-z0-9]/g, '_') + '_' + Date.now().toString().slice(-3),
+        name,
+        emoji,
+        color: '#10B981',
+        type: 'gasto'
+      });
+      document.getElementById('new-cat-name').value = '';
+      saveLocalBackup();
+      renderAll();
+      showToast(`Categoría "${name}" añadida`);
+    }
+
+    function exportCSV() {
+      if (!state.transactions.length) {
+        showToast('No hay movimientos para exportar', '⚠️');
+        return;
+      }
+      const rows = [['Fecha', 'Concepto', 'Tipo', 'Monto', 'Categoria', 'Cuenta', 'Responsable']];
+      state.transactions.forEach(t => {
+        const c = state.categories.find(x => x.id === t.categoria)?.name || t.categoria;
+        const a = state.accounts.find(x => x.id === t.cuenta_id)?.nombre || 'General';
+        rows.push([t.fecha, `"${(t.nota || '').replace(/"/g, '""')}"`, t.tipo, t.monto, `"${c}"`, `"${a}"`, `"${t.responsable || 'Yo'}"`]);
+      });
+      const csv = 'data:text/csv;charset=utf-8,\uFEFF' + rows.map(r => r.join(',')).join('\n');
+      const link = document.createElement('a');
+      link.href = encodeURI(csv);
+      link.download = `movimientos_${todayISO()}.csv`;
+      link.click();
+      showToast('CSV descargado', '📥');
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      initSupabaseAndLoad();
+    });
+  </script>
+</body>
+</html>
