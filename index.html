@@ -2007,3 +2007,31 @@
       document.getElementById('new-cat-name').value = '';
       saveLocalBackup();
       renderAll();
+      showToast(`Categoría "${name}" añadida`);
+    }
+
+    function exportCSV() {
+      if (!state.transactions.length) {
+        showToast('No hay movimientos para exportar', '⚠️');
+        return;
+      }
+      const rows = [['Fecha', 'Concepto', 'Tipo', 'Monto', 'Categoria', 'Cuenta', 'Responsable']];
+      state.transactions.forEach(t => {
+        const c = state.categories.find(x => x.id === t.categoria)?.name || t.categoria;
+        const a = state.accounts.find(x => x.id === t.cuenta_id)?.nombre || 'General';
+        rows.push([t.fecha, `"${(t.nota || '').replace(/"/g, '""')}"`, t.tipo, t.monto, `"${c}"`, `"${a}"`, `"${t.responsable || 'Yo'}"`]);
+      });
+      const csv = 'data:text/csv;charset=utf-8,\uFEFF' + rows.map(r => r.join(',')).join('\n');
+      const link = document.createElement('a');
+      link.href = encodeURI(csv);
+      link.download = `movimientos_${todayISO()}.csv`;
+      link.click();
+      showToast('CSV descargado', '📥');
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      initSupabaseAndLoad();
+    });
+  </script>
+</body>
+</html>
