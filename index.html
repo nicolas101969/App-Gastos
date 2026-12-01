@@ -88,7 +88,7 @@
               COP $
             </span>
           </div>
-          <button onclick="switchTab('settings')" id="connection-status-pill" class="text-[11px] text-amber-300 mt-1 flex items-center gap-1.5 hover:underline truncate">
+          <button type="button" onclick="switchTab('settings')" id="connection-status-pill" class="text-[11px] text-amber-300 mt-1 flex items-center gap-1.5 hover:underline truncate">
             <span id="connection-dot" class="w-2 h-2 rounded-full bg-amber-400 inline-block shrink-0"></span>
             <span id="connection-status-text" class="truncate">Modo Local de respaldo (Configurar Supabase)</span>
           </button>
@@ -97,11 +97,11 @@
 
       <!-- Botón Cerrar Corte y Botón + Pago -->
       <div class="flex items-center gap-1.5 shrink-0">
-        <button onclick="openCloseCutModal()" class="px-3 py-2 rounded-2xl bg-amber-500/15 border border-amber-500/30 hover:bg-amber-500/25 text-xs font-bold text-amber-300 flex items-center gap-1 active:scale-95 transition-all" title="Cerrar corte y guardar en histórico">
+        <button type="button" onclick="openCloseCutModal()" class="px-3 py-2 rounded-2xl bg-amber-500/15 border border-amber-500/30 hover:bg-amber-500/25 text-xs font-bold text-amber-300 flex items-center gap-1 active:scale-95 transition-all" title="Cerrar corte y guardar en histórico">
           <span>✂️</span>
           <span>Cerrar Corte</span>
         </button>
-        <button onclick="openNewAccountModal()" class="px-2.5 py-2 rounded-2xl bg-slate-900 border border-slate-800 hover:border-emerald-500/50 text-xs font-semibold text-emerald-400 flex items-center gap-1 active:scale-95 transition-all" title="Agregar forma de pago">
+        <button type="button" onclick="openNewAccountModal()" class="px-2.5 py-2 rounded-2xl bg-slate-900 border border-slate-800 hover:border-emerald-500/50 text-xs font-semibold text-emerald-400 flex items-center gap-1 active:scale-95 transition-all" title="Agregar forma de pago">
           <span>💳</span>
           <span>+</span>
         </button>
@@ -114,7 +114,7 @@
         <p class="font-bold text-emerald-300">Tu tabla <code>public.cuentas</code> está vacía</p>
         <p class="text-slate-300 text-[11px] mt-0.5">Crea Nequi, Bancolombia, Nu y Efectivo en un toque.</p>
       </div>
-      <button onclick="seedBaseAccounts(true)" class="px-3 py-2 rounded-2xl bg-emerald-500 text-black font-black text-xs shrink-0 active:scale-95">
+      <button type="button" onclick="seedBaseAccounts(true)" class="px-3 py-2 rounded-2xl bg-emerald-500 text-black font-black text-xs shrink-0 active:scale-95">
         Crear Cuentas Base
       </button>
     </div>
@@ -122,7 +122,7 @@
     <!-- BARRA INTELIGENTE DE VOZ / TEXTO RÁPIDO (ESTILO PARKER) -->
     <div class="p-2 rounded-3xl mb-4 bg-slate-900/90 border border-slate-800/90 shadow-lg shadow-black/40">
       <div class="flex items-center gap-2">
-        <button id="voice-btn" onclick="toggleVoiceDictation()" class="p-3 rounded-2xl bg-emerald-500/15 text-emerald-400 hover:bg-emerald-500/25 active:scale-95 transition-all shrink-0" title="Dictar gasto por voz">
+        <button type="button" id="voice-btn" onclick="toggleVoiceDictation()" class="p-3 rounded-2xl bg-emerald-500/15 text-emerald-400 hover:bg-emerald-500/25 active:scale-95 transition-all shrink-0" title="Dictar gasto o ingreso por voz">
           🎙️
         </button>
         <input
@@ -132,7 +132,7 @@
           class="w-full bg-transparent text-sm text-white placeholder:text-slate-500 focus:outline-none px-1"
           onkeydown="if(event.key === 'Enter') processSmartInput()"
         />
-        <button onclick="processSmartInput()" class="px-3.5 py-2.5 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-400 text-black font-bold text-xs flex items-center gap-1 shrink-0 active:scale-95 transition-transform shadow-md shadow-emerald-500/20">
+        <button type="button" onclick="processSmartInput()" class="px-3.5 py-2.5 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-400 text-black font-bold text-xs flex items-center gap-1 shrink-0 active:scale-95 transition-transform shadow-md shadow-emerald-500/20">
           <span>✨</span>
           <span>Anotar</span>
         </button>
@@ -173,10 +173,10 @@
             <h2 id="metric-remaining" class="text-2xl sm:text-3xl font-black tracking-tight mt-0.5 text-white">$0</h2>
           </div>
           <div class="flex flex-col items-end gap-1.5">
-            <button onclick="switchTab('settings')" class="px-3 py-1 rounded-2xl text-[11px] font-semibold bg-slate-800/90 border border-slate-700 text-slate-300 active:scale-95">
+            <button type="button" onclick="switchTab('settings')" class="px-3 py-1 rounded-2xl text-[11px] font-semibold bg-slate-800/90 border border-slate-700 text-slate-300 active:scale-95">
               Tope: <span id="metric-budget-label">$2.500.000</span>
             </button>
-            <button onclick="openCloseCutModal()" class="px-3 py-1 rounded-2xl text-[11px] font-bold bg-amber-500 text-black active:scale-95 shadow">
+            <button type="button" onclick="openCloseCutModal()" class="px-3 py-1 rounded-2xl text-[11px] font-bold bg-amber-500 text-black active:scale-95 shadow">
               ✂️ Cerrar Corte
             </button>
           </div>
@@ -197,33 +197,27 @@
       <div class="p-4 rounded-3xl bg-slate-900/85 border border-slate-800/80">
         <div class="flex items-center justify-between mb-3">
           <h3 class="font-bold text-xs uppercase tracking-wider text-slate-400">Gasto por Medio de Pago (Periodo)</h3>
-          <button onclick="openNewAccountModal()" class="text-xs text-emerald-400 font-semibold hover:underline">+ Agregar medio</button>
+          <button type="button" onclick="openNewAccountModal()" class="text-xs text-emerald-400 font-semibold hover:underline">+ Agregar medio</button>
         </div>
-        <div id="dashboard-accounts-strip" class="flex gap-2.5 overflow-x-auto no-scrollbar pb-1">
-          <!-- Renderizado por JS -->
-        </div>
+        <div id="dashboard-accounts-strip" class="flex gap-2.5 overflow-x-auto no-scrollbar pb-1"></div>
       </div>
 
       <!-- TOP CATEGORÍAS DEL PERIODO -->
       <div class="p-5 rounded-3xl bg-slate-900/85 border border-slate-800/80">
         <div class="flex items-center justify-between mb-3.5">
           <h3 class="font-bold text-sm">Top Categorías del Periodo</h3>
-          <button onclick="switchTab('analytics')" class="text-xs text-emerald-400 font-semibold">Histórico y gráficos →</button>
+          <button type="button" onclick="switchTab('analytics')" class="text-xs text-emerald-400 font-semibold">Histórico y gráficos →</button>
         </div>
-        <div id="dashboard-top-categories" class="space-y-3">
-          <!-- Renderizado por JS -->
-        </div>
+        <div id="dashboard-top-categories" class="space-y-3"></div>
       </div>
 
       <!-- MOVIMIENTOS DEL PERIODO ACTUAL -->
       <div class="p-5 rounded-3xl bg-slate-900/85 border border-slate-800/80">
         <div class="flex items-center justify-between mb-3.5">
           <h3 class="font-bold text-sm">Movimientos del Periodo Actual</h3>
-          <button onclick="switchTab('history')" class="text-xs text-emerald-400 font-semibold">Filtros y CSV →</button>
+          <button type="button" onclick="switchTab('history')" class="text-xs text-emerald-400 font-semibold">Filtros y CSV →</button>
         </div>
-        <div id="dashboard-recent-list" class="divide-y divide-slate-800/60">
-          <!-- Renderizado por JS -->
-        </div>
+        <div id="dashboard-recent-list" class="divide-y divide-slate-800/60"></div>
       </div>
     </section>
 
@@ -232,11 +226,10 @@
     <!-- ========================================== -->
     <section id="tab-analytics" class="space-y-4 hidden animate-pop">
 
-      <!-- GRÁFICA COMPARATIVA: INGRESOS VS GASTOS POR CORTE -->
       <div class="p-5 rounded-3xl bg-slate-900/85 border border-slate-800/80">
         <div class="flex items-center justify-between mb-1">
           <h2 class="font-bold text-base">Ingresos vs. Gastos por Corte</h2>
-          <button onclick="openCloseCutModal()" class="px-2.5 py-1 rounded-xl bg-amber-500/15 text-amber-300 text-[11px] font-bold">
+          <button type="button" onclick="openCloseCutModal()" class="px-2.5 py-1 rounded-xl bg-amber-500/15 text-amber-300 text-[11px] font-bold">
             + Cerrar Corte
           </button>
         </div>
@@ -246,7 +239,6 @@
         </div>
       </div>
 
-      <!-- GRÁFICA DE TENDENCIA DE GASTOS -->
       <div class="p-5 rounded-3xl bg-slate-900/85 border border-slate-800/80">
         <h3 class="font-bold text-sm mb-1">Tendencia de Gastos entre Cortes</h3>
         <p class="text-xs text-slate-400 mb-4">Detecta en qué periodos subieron o bajaron tus gastos</p>
@@ -255,32 +247,27 @@
         </div>
       </div>
 
-      <!-- HISTÓRICO DE CORTES GUARDADOS EN PUBLIC.CORTES -->
       <div class="p-5 rounded-3xl bg-slate-900/85 border border-slate-800/80 space-y-3">
         <div class="flex items-center justify-between">
           <h3 class="font-bold text-sm">📚 Cortes Cerrados (Histórico)</h3>
           <span id="cuts-count-badge" class="text-xs text-slate-400 font-semibold">0 cortes</span>
         </div>
-        <div id="cuts-history-list" class="space-y-2.5">
-          <!-- Renderizado por JS -->
-        </div>
+        <div id="cuts-history-list" class="space-y-2.5"></div>
       </div>
 
-      <!-- DETALLE DEL CORTE SELECCIONADO -->
       <div id="selected-cut-detail-card" class="hidden p-5 rounded-3xl bg-slate-900/95 border border-emerald-500/30 space-y-3 animate-pop">
         <div class="flex items-center justify-between">
           <div>
             <span class="text-[10px] uppercase tracking-wider text-emerald-400 font-bold">Detalle de Corte Archivado</span>
             <h4 id="cut-detail-title" class="font-bold text-base text-white">Corte</h4>
           </div>
-          <button onclick="closeCutDetail()" class="w-8 h-8 rounded-full bg-slate-800 text-slate-300 text-xs font-bold">✕</button>
+          <button type="button" onclick="closeCutDetail()" class="w-8 h-8 rounded-full bg-slate-800 text-slate-300 text-xs font-bold">✕</button>
         </div>
         <div id="cut-detail-summary" class="grid grid-cols-3 gap-2 text-center"></div>
         <div id="cut-detail-categories" class="space-y-1.5 pt-1"></div>
         <div id="cut-detail-movements" class="divide-y divide-slate-800/60 max-h-60 overflow-y-auto pt-2"></div>
       </div>
 
-      <!-- DIVISIÓN "PARA NOSOTROS" Y FLUJO POR CUENTA DEL PERIODO ACTUAL -->
       <div class="p-5 rounded-3xl bg-slate-900/85 border border-slate-800/80">
         <h3 class="font-bold text-sm mb-3">👩‍❤️‍👨 Aporte por Responsable (Periodo Actual)</h3>
         <div id="analytics-members-list" class="space-y-2.5"></div>
@@ -308,7 +295,7 @@
               class="bg-transparent text-xs w-full focus:outline-none text-white"
             />
           </div>
-          <button onclick="exportCSV()" class="px-3.5 py-2.5 rounded-2xl bg-emerald-500/15 text-emerald-400 text-xs font-bold shrink-0 active:scale-95">
+          <button type="button" onclick="exportCSV()" class="px-3.5 py-2.5 rounded-2xl bg-emerald-500/15 text-emerald-400 text-xs font-bold shrink-0 active:scale-95">
             📥 Excel/CSV
           </button>
         </div>
@@ -331,9 +318,7 @@
           <span id="history-count" class="text-xs text-slate-400 font-semibold">0 movimientos</span>
           <span id="history-sum" class="text-xs font-bold text-white">Total: $0</span>
         </div>
-        <div id="history-full-list" class="divide-y divide-slate-800/60">
-          <!-- Renderizado por JS -->
-        </div>
+        <div id="history-full-list" class="divide-y divide-slate-800/60"></div>
       </div>
     </section>
 
@@ -342,7 +327,6 @@
     <!-- ========================================== -->
     <section id="tab-settings" class="space-y-4 hidden animate-pop">
 
-      <!-- PANEL VISIBLE DE CONFIGURACIÓN DE SUPABASE -->
       <div class="p-5 rounded-3xl bg-gradient-to-br from-slate-900 via-slate-900 to-emerald-950/30 border border-emerald-500/35 space-y-3.5 shadow-lg">
         <div class="flex items-center justify-between gap-2">
           <div>
@@ -372,23 +356,22 @@
             <input
               id="cfg-supabase-key"
               type="password"
-              placeholder="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
+              placeholder="sb_publishable_... o eyJhbGciOiJIUzI1NiIs..."
               class="w-full px-3.5 py-2.5 rounded-2xl text-xs bg-slate-950/90 border border-slate-700 text-white focus:outline-none focus:border-emerald-500"
             />
           </div>
         </div>
 
         <div class="flex items-center gap-2 pt-1">
-          <button onclick="saveAndConnectSupabase()" class="flex-1 py-2.5 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-400 text-black font-black text-xs active:scale-95 transition-transform">
+          <button type="button" onclick="saveAndConnectSupabase()" class="flex-1 py-2.5 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-400 text-black font-black text-xs active:scale-95 transition-transform">
             Guardar y Conectar
           </button>
-          <button onclick="clearSupabaseConfig()" class="px-3.5 py-2.5 rounded-2xl bg-slate-800 text-slate-300 font-semibold text-xs active:scale-95">
+          <button type="button" onclick="clearSupabaseConfig()" class="px-3.5 py-2.5 rounded-2xl bg-slate-800 text-slate-300 font-semibold text-xs active:scale-95">
             Usar Local
           </button>
         </div>
       </div>
 
-      <!-- GESTOR DE FORMAS DE PAGO (PUBLIC.CUENTAS) -->
       <div class="p-5 rounded-3xl bg-slate-900/90 border border-slate-800 space-y-4 shadow-lg">
         <div class="flex items-center justify-between gap-2">
           <div>
@@ -399,21 +382,18 @@
             <p class="text-xs text-slate-400 mt-0.5">Nequi, Bancolombia, Nu, Lulo, Efectivo o Tarjetas</p>
           </div>
           <div class="flex gap-1.5">
-            <button onclick="seedBaseAccounts(true)" class="px-2.5 py-2 rounded-2xl bg-slate-800 text-emerald-400 font-bold text-[11px] active:scale-95">
+            <button type="button" onclick="seedBaseAccounts(true)" class="px-2.5 py-2 rounded-2xl bg-slate-800 text-emerald-400 font-bold text-[11px] active:scale-95">
               + Base
             </button>
-            <button onclick="openNewAccountModal()" class="px-3 py-2 rounded-2xl bg-emerald-500 text-black font-bold text-xs active:scale-95">
+            <button type="button" onclick="openNewAccountModal()" class="px-3 py-2 rounded-2xl bg-emerald-500 text-black font-bold text-xs active:scale-95">
               + Nueva
             </button>
           </div>
         </div>
 
-        <div id="settings-accounts-list" class="space-y-2">
-          <!-- Renderizado por JS -->
-        </div>
+        <div id="settings-accounts-list" class="space-y-2"></div>
       </div>
 
-      <!-- PRESUPUESTO Y NOMBRE DEL ESPACIO -->
       <div class="p-5 rounded-3xl bg-slate-900/85 border border-slate-800/80 space-y-4">
         <h3 class="font-bold text-sm">Presupuesto y Espacio</h3>
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -438,20 +418,22 @@
         </div>
       </div>
 
-      <!-- AGREGAR CATEGORÍA PERSONALIZADA -->
       <div class="p-5 rounded-3xl bg-slate-900/85 border border-slate-800/80 space-y-3">
-        <h3 class="font-bold text-sm">Categorías de Gasto</h3>
+        <h3 class="font-bold text-sm">Categorías</h3>
         <div class="flex items-center gap-2">
           <input id="new-cat-emoji" type="text" value="🍕" maxlength="2" class="w-12 text-center py-2.5 rounded-2xl bg-slate-800 border border-slate-700 text-base" />
           <input id="new-cat-name" type="text" placeholder="Nueva categoría (ej. Café, Gym...)" class="flex-1 px-3.5 py-2.5 rounded-2xl text-xs bg-slate-800 border border-slate-700 text-white focus:outline-none" />
-          <button onclick="addCustomCategory()" class="px-4 py-2.5 rounded-2xl bg-emerald-500 text-black font-bold text-xs shrink-0">
+          <select id="new-cat-type" class="px-2.5 py-2.5 rounded-2xl text-xs bg-slate-800 border border-slate-700 text-slate-200 focus:outline-none">
+            <option value="gasto">Gasto</option>
+            <option value="ingreso">Ingreso</option>
+          </select>
+          <button type="button" onclick="addCustomCategory()" class="px-4 py-2.5 rounded-2xl bg-emerald-500 text-black font-bold text-xs shrink-0">
             Añadir
           </button>
         </div>
         <div id="settings-categories-pills" class="flex flex-wrap gap-1.5 pt-1"></div>
       </div>
 
-      <!-- RESPALDO Y RESTAURACIÓN JSON -->
       <div class="p-5 rounded-3xl bg-slate-900/85 border border-slate-800/80 space-y-3">
         <div class="flex items-center justify-between">
           <div>
@@ -459,7 +441,7 @@
             <p class="text-[11px] text-slate-400">Exporta o restaura cuentas, movimientos y cortes</p>
           </div>
           <div class="flex gap-2">
-            <button onclick="exportBackupJSON()" class="px-3 py-2 rounded-xl bg-emerald-500/15 text-emerald-400 text-xs font-bold active:scale-95">
+            <button type="button" onclick="exportBackupJSON()" class="px-3 py-2 rounded-xl bg-emerald-500/15 text-emerald-400 text-xs font-bold active:scale-95">
               Exportar
             </button>
             <label class="px-3 py-2 rounded-xl bg-slate-800 text-slate-200 text-xs font-bold cursor-pointer active:scale-95">
@@ -478,27 +460,26 @@
   <!-- ========================================== -->
   <nav class="fixed bottom-4 left-1/2 -translate-x-1/2 z-40 w-[92%] max-w-md">
     <div class="px-4 py-2.5 rounded-3xl bg-slate-900/95 border border-slate-800 backdrop-blur-xl flex items-center justify-between shadow-2xl shadow-black/80">
-      <button onclick="switchTab('dashboard')" id="nav-dashboard" class="flex flex-col items-center gap-1 px-3 py-1 rounded-2xl text-emerald-400 font-bold transition-colors">
+      <button type="button" onclick="switchTab('dashboard')" id="nav-dashboard" class="flex flex-col items-center gap-1 px-3 py-1 rounded-2xl text-emerald-400 font-bold transition-colors">
         <span class="text-lg leading-none">🏠</span>
         <span class="text-[10px]">Inicio</span>
       </button>
 
-      <button onclick="switchTab('analytics')" id="nav-analytics" class="flex flex-col items-center gap-1 px-3 py-1 rounded-2xl text-slate-400 transition-colors">
+      <button type="button" onclick="switchTab('analytics')" id="nav-analytics" class="flex flex-col items-center gap-1 px-3 py-1 rounded-2xl text-slate-400 transition-colors">
         <span class="text-lg leading-none">📊</span>
         <span class="text-[10px]">Cortes</span>
       </button>
 
-      <!-- BOTÓN CENTRAL "+" -->
-      <button onclick="openTransactionModal()" class="w-13 h-13 p-3.5 -mt-7 rounded-2xl bg-gradient-to-tr from-emerald-500 to-teal-400 text-black font-black text-2xl flex items-center justify-center shadow-xl shadow-emerald-500/30 active:scale-90 transition-transform">
+      <button type="button" onclick="openTransactionModal()" class="w-13 h-13 p-3.5 -mt-7 rounded-2xl bg-gradient-to-tr from-emerald-500 to-teal-400 text-black font-black text-2xl flex items-center justify-center shadow-xl shadow-emerald-500/30 active:scale-90 transition-transform">
         ＋
       </button>
 
-      <button onclick="switchTab('history')" id="nav-history" class="flex flex-col items-center gap-1 px-3 py-1 rounded-2xl text-slate-400 transition-colors">
+      <button type="button" onclick="switchTab('history')" id="nav-history" class="flex flex-col items-center gap-1 px-3 py-1 rounded-2xl text-slate-400 transition-colors">
         <span class="text-lg leading-none">📋</span>
         <span class="text-[10px]">Historial</span>
       </button>
 
-      <button onclick="switchTab('settings')" id="nav-settings" class="flex flex-col items-center gap-1 px-3 py-1 rounded-2xl text-slate-400 transition-colors">
+      <button type="button" onclick="switchTab('settings')" id="nav-settings" class="flex flex-col items-center gap-1 px-3 py-1 rounded-2xl text-slate-400 transition-colors">
         <span class="text-lg leading-none">⚙️</span>
         <span class="text-[10px]">Ajustes</span>
       </button>
@@ -510,18 +491,18 @@
   <!-- ========================================== -->
   <div id="tx-modal" class="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm hidden items-end sm:items-center justify-center p-0 sm:p-4">
     <div class="w-full max-w-md rounded-t-3xl sm:rounded-3xl bg-[#11131A] border border-slate-800 p-5 max-h-[94vh] overflow-y-auto animate-pop">
-      
+
       <!-- Selector Gasto / Ingreso -->
       <div class="flex items-center justify-between mb-3">
         <div class="flex bg-slate-900 p-1 rounded-2xl border border-slate-800">
-          <button id="btn-type-expense" onclick="setModalType('expense')" class="px-4 py-1.5 rounded-xl text-xs font-bold bg-rose-500 text-white">
+          <button type="button" id="btn-type-expense" onclick="setModalType('gasto')" class="px-4 py-1.5 rounded-xl text-xs font-bold bg-rose-500 text-white">
             Gasto
           </button>
-          <button id="btn-type-income" onclick="setModalType('income')" class="px-4 py-1.5 rounded-xl text-xs font-bold text-slate-400">
+          <button type="button" id="btn-type-income" onclick="setModalType('ingreso')" class="px-4 py-1.5 rounded-xl text-xs font-bold text-slate-400">
             Ingreso
           </button>
         </div>
-        <button onclick="closeTransactionModal()" class="w-8 h-8 rounded-full bg-slate-800 text-slate-400 flex items-center justify-center font-bold">
+        <button type="button" onclick="closeTransactionModal()" class="w-8 h-8 rounded-full bg-slate-800 text-slate-400 flex items-center justify-center font-bold">
           ✕
         </button>
       </div>
@@ -534,7 +515,7 @@
 
       <!-- Nota y Fecha -->
       <div class="flex gap-2 my-3">
-        <input id="tx-title" type="text" placeholder="Concepto (ej. Almuerzo, Uber, Mercado...)" class="flex-1 px-3.5 py-2.5 rounded-2xl text-xs bg-slate-900 border border-slate-800 text-white focus:outline-none" />
+        <input id="tx-title" type="text" placeholder="Concepto (ej. Almuerzo, Quincena...)" class="flex-1 px-3.5 py-2.5 rounded-2xl text-xs bg-slate-900 border border-slate-800 text-white focus:outline-none" />
         <input id="tx-date" type="date" class="px-3 py-2.5 rounded-2xl text-xs bg-slate-900 border border-slate-800 text-white focus:outline-none" />
       </div>
 
@@ -544,7 +525,7 @@
         <div id="modal-categories-strip" class="flex gap-2 overflow-x-auto no-scrollbar pb-1"></div>
       </div>
 
-      <!-- Selector de Forma de Pago (CON BOTÓN "+ NUEVA" DIRECTO) y Quién Pagó -->
+      <!-- Selector de Forma de Pago y Quién -->
       <div class="grid grid-cols-2 gap-2.5 mb-4">
         <div>
           <div class="flex items-center justify-between mb-1">
@@ -555,7 +536,7 @@
         </div>
 
         <div>
-          <span class="text-[11px] text-slate-400 font-semibold block mb-1">¿Quién pagó?</span>
+          <span id="tx-member-label" class="text-[11px] text-slate-400 font-semibold block mb-1">¿Quién pagó?</span>
           <select id="tx-member" class="w-full p-2.5 rounded-2xl text-xs font-semibold bg-slate-900 border border-slate-800 text-white focus:outline-none">
             <option value="Yo">🙋‍♂️ Yo</option>
             <option value="Pareja">🙋‍♀️ Pareja</option>
@@ -599,10 +580,9 @@
           <span>💳</span>
           <span>Nueva Forma de Pago</span>
         </h3>
-        <button onclick="closeNewAccountModal()" class="w-7 h-7 rounded-full bg-slate-800 text-slate-400 text-xs">✕</button>
+        <button type="button" onclick="closeNewAccountModal()" class="w-7 h-7 rounded-full bg-slate-800 text-slate-400 text-xs">✕</button>
       </div>
 
-      <!-- Plantillas rápidas de bancos/billeteras en Colombia -->
       <div>
         <span class="text-[11px] text-slate-400 block mb-1.5">Toque rápido para autocompletar:</span>
         <div class="flex flex-wrap gap-1.5">
@@ -633,14 +613,12 @@
         </div>
       </div>
 
-      <button onclick="confirmAddAccount()" class="w-full py-3 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-400 text-black font-black text-xs shadow-lg shadow-emerald-500/20">
+      <button type="button" onclick="confirmAddAccount()" class="w-full py-3 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-400 text-black font-black text-xs shadow-lg shadow-emerald-500/20">
         Guardar Forma de Pago
       </button>
     </div>
   </div>
 
-  <!-- ========================================== -->
-  <!-- LÓGICA DE LA APLICACIÓN (100% AUTOCONTENIDA)-->
   <!-- ========================================== -->
   <!-- MODAL 3: CERRAR CORTE MANUAL (PUBLIC.CORTES) -->
   <!-- ========================================== -->
@@ -651,7 +629,7 @@
           <span>✂️</span>
           <span>Cerrar Corte del Periodo</span>
         </h3>
-        <button onclick="closeCloseCutModal()" class="w-7 h-7 rounded-full bg-slate-800 text-slate-400 text-xs">✕</button>
+        <button type="button" onclick="closeCloseCutModal()" class="w-7 h-7 rounded-full bg-slate-800 text-slate-400 text-xs">✕</button>
       </div>
 
       <p class="text-xs text-slate-300 leading-relaxed">
@@ -684,10 +662,10 @@
       </div>
 
       <div class="flex gap-2">
-        <button onclick="closeCloseCutModal()" class="flex-1 py-2.5 rounded-2xl bg-slate-800 text-slate-300 font-bold text-xs">
+        <button type="button" onclick="closeCloseCutModal()" class="flex-1 py-2.5 rounded-2xl bg-slate-800 text-slate-300 font-bold text-xs">
           Cancelar
         </button>
-        <button onclick="confirmCloseCut()" class="flex-1 py-2.5 rounded-2xl bg-gradient-to-r from-amber-400 to-orange-400 text-black font-black text-xs shadow-lg shadow-amber-500/20 active:scale-95">
+        <button type="button" onclick="confirmCloseCut()" class="flex-1 py-2.5 rounded-2xl bg-gradient-to-r from-amber-400 to-orange-400 text-black font-black text-xs shadow-lg shadow-amber-500/20 active:scale-95">
           Confirmar Corte
         </button>
       </div>
@@ -698,7 +676,6 @@
   <!-- LÓGICA DE LA APLICACIÓN + SUPABASE V2      -->
   <!-- ========================================== -->
   <script>
-    // Constantes configurables por defecto (puedes llenarlas aquí o desde Ajustes en la app)
     const DEFAULT_SUPABASE_URL = '';
     const DEFAULT_SUPABASE_ANON_KEY = '';
 
@@ -715,7 +692,11 @@
       { id: 'mascotas', name: 'Mascotas', emoji: '🐶', color: '#F59E0B', type: 'gasto' },
       { id: 'compras', name: 'Compras y Ropa', emoji: '🛍️', color: '#F43F5E', type: 'gasto' },
       { id: 'suscripciones', name: 'Suscripciones', emoji: '📱', color: '#64748B', type: 'gasto' },
-      { id: 'salario', name: 'Salario / Ingreso', emoji: '💰', color: '#22C55E', type: 'ingreso' }
+      { id: 'salario', name: 'Salario / Quincena', emoji: '💰', color: '#22C55E', type: 'ingreso' },
+      { id: 'ingreso_extra', name: 'Ingreso Extra', emoji: '⚡', color: '#10B981', type: 'ingreso' },
+      { id: 'rendimientos', name: 'Rendimientos / CDT', emoji: '📈', color: '#14B8A6', type: 'ingreso' },
+      { id: 'reembolso', name: 'Reembolso', emoji: '↩️', color: '#34D399', type: 'ingreso' },
+      { id: 'otros_ingresos', name: 'Otros Ingresos', emoji: '💵', color: '#4ADE80', type: 'ingreso' }
     ];
 
     const BASE_ACCOUNTS_SEED = [
@@ -751,6 +732,19 @@
 
     let comparisonChartInstance = null;
     let trendChartInstance = null;
+
+    function getCategoryForType(type) {
+      const targetType = type === 'ingreso' ? 'ingreso' : 'gasto';
+      return state.categories.filter(c => (c.type || 'gasto') === targetType);
+    }
+
+    function ensureDefaultCategoryForType(type, currentCatId) {
+      const pool = getCategoryForType(type);
+      if (currentCatId && pool.some(c => c.id === currentCatId)) {
+        return currentCatId;
+      }
+      return pool[0]?.id || (type === 'ingreso' ? 'salario' : 'comida');
+    }
 
     // ==========================================
     // CONFIGURACIÓN Y CONEXIÓN A SUPABASE
@@ -880,7 +874,7 @@
         fechaRaw: m.fecha,
         monto: Number(m.monto) || 0,
         tipo: m.tipo === 'ingreso' ? 'ingreso' : 'gasto',
-        categoria: m.categoria || 'comida',
+        categoria: m.categoria || (m.tipo === 'ingreso' ? 'salario' : 'comida'),
         cuenta_id: m.cuenta_id || '',
         responsable: RESPONSABLES.includes(m.responsable) ? m.responsable : 'Yo',
         nota: m.nota || ''
@@ -935,10 +929,18 @@
         const raw = localStorage.getItem(STORAGE_KEY);
         if (raw) {
           const parsed = JSON.parse(raw);
+          const mergedCats = [...DEFAULT_CATEGORIES];
+          if (Array.isArray(parsed.categories)) {
+            parsed.categories.forEach(pc => {
+              if (!mergedCats.some(mc => mc.id === pc.id)) {
+                mergedCats.push({ ...pc, type: pc.type || 'gasto' });
+              }
+            });
+          }
           state = {
             ...state,
             ...parsed,
-            categories: parsed.categories?.length ? parsed.categories : DEFAULT_CATEGORIES,
+            categories: mergedCats,
             accounts: Array.isArray(parsed.accounts) ? parsed.accounts : [],
             transactions: Array.isArray(parsed.transactions) ? parsed.transactions : [],
             cuts: Array.isArray(parsed.cuts) ? parsed.cuts : []
@@ -1139,17 +1141,16 @@
         modalState.editingId = editTx.id;
         modalState.type = editTx.tipo === 'ingreso' ? 'ingreso' : 'gasto';
         modalState.amountStr = String(editTx.monto || '0');
-        modalState.categoryId = editTx.categoria || (modalState.type === 'ingreso' ? 'salario' : 'comida');
+        modalState.categoryId = ensureDefaultCategoryForType(modalState.type, editTx.categoria);
         document.getElementById('tx-title').value = editTx.nota || '';
         document.getElementById('tx-date').value = editTx.fecha || todayISO();
         populateModalDropdowns(editTx.cuenta_id);
         document.getElementById('tx-member').value = RESPONSABLES.includes(editTx.responsable) ? editTx.responsable : 'Yo';
       } else if (editTx) {
-        // Prellenado desde entrada rápida por voz/texto
         modalState.editingId = null;
         modalState.type = editTx.tipo === 'ingreso' ? 'ingreso' : 'gasto';
         modalState.amountStr = String(editTx.monto || '0');
-        modalState.categoryId = editTx.categoria || (modalState.type === 'ingreso' ? 'salario' : 'comida');
+        modalState.categoryId = ensureDefaultCategoryForType(modalState.type, editTx.categoria);
         document.getElementById('tx-title').value = editTx.nota || '';
         document.getElementById('tx-date').value = editTx.fecha || todayISO();
         populateModalDropdowns(editTx.cuenta_id || state.accounts[0]?.id);
@@ -1158,7 +1159,7 @@
         modalState.editingId = null;
         modalState.type = 'gasto';
         modalState.amountStr = '0';
-        modalState.categoryId = 'comida';
+        modalState.categoryId = ensureDefaultCategoryForType('gasto', 'comida');
         document.getElementById('tx-title').value = '';
         document.getElementById('tx-date').value = todayISO();
         populateModalDropdowns(state.accounts[0]?.id);
@@ -1175,8 +1176,9 @@
     }
 
     function setModalType(type) {
-      modalState.type = type === 'ingreso' ? 'ingreso' : 'gasto';
-      modalState.categoryId = modalState.type === 'ingreso' ? 'salario' : 'comida';
+      const normalizedType = type === 'ingreso' ? 'ingreso' : 'gasto';
+      modalState.type = normalizedType;
+      modalState.categoryId = ensureDefaultCategoryForType(normalizedType, modalState.categoryId);
       updateModalUI();
     }
 
@@ -1211,19 +1213,22 @@
         : 'px-4 py-1.5 rounded-xl text-xs font-bold text-slate-400';
 
       document.getElementById('modal-amount-label').textContent = isExp ? 'Monto del Gasto' : 'Monto del Ingreso';
+      document.getElementById('tx-member-label').textContent = isExp ? '¿Quién pagó?' : '¿Para quién?';
+
       const disp = document.getElementById('modal-amount-display');
       disp.textContent = formatCOP(modalState.amountStr);
       disp.className = `text-4xl font-black tracking-tight mt-0.5 ${isExp ? 'text-white' : 'text-emerald-400'}`;
 
+      const visibleCategories = getCategoryForType(modalState.type);
       const strip = document.getElementById('modal-categories-strip');
-      strip.innerHTML = state.categories
+      strip.innerHTML = visibleCategories
         .map(cat => {
           const active = cat.id === modalState.categoryId;
           return `
             <button type="button" onclick="selectModalCategory('${cat.id}')"
               class="px-3 py-2 rounded-2xl text-xs font-semibold flex items-center gap-1.5 shrink-0 border transition-all ${
                 active
-                  ? 'bg-emerald-500 text-black border-emerald-400 scale-105 shadow-md'
+                  ? (isExp ? 'bg-rose-500 text-white border-rose-400 scale-105 shadow-md' : 'bg-emerald-500 text-black border-emerald-400 scale-105 shadow-md')
                   : 'bg-slate-900 border-slate-800 text-slate-300'
               }">
               <span>${cat.emoji}</span>
@@ -1261,7 +1266,7 @@
 
       const catObj = state.categories.find(c => c.id === modalState.categoryId);
       const rawNote = document.getElementById('tx-title').value.trim();
-      const nota = rawNote || (catObj ? catObj.name : 'Movimiento');
+      const nota = rawNote || (catObj ? catObj.name : (modalState.type === 'ingreso' ? 'Ingreso' : 'Gasto'));
       const cuentaVal = document.getElementById('tx-account').value || null;
       const responsable = document.getElementById('tx-member').value || 'Yo';
       const fechaDate = document.getElementById('tx-date').value || todayISO();
@@ -1291,7 +1296,7 @@
             showToast('Error al guardar: ' + error.message, '⚠️');
             return;
           }
-          showToast('Guardado en Supabase');
+          showToast(modalState.type === 'ingreso' ? 'Ingreso guardado en Supabase' : 'Gasto guardado en Supabase');
         }
         await syncFromSupabase();
       } else {
@@ -1559,17 +1564,23 @@
         if (cleanNums) monto = parseInt(cleanNums[1], 10);
       }
 
-      const tipo = (lower.includes('ingreso') || lower.includes('salario') || lower.includes('quincena') || lower.includes('pagaron'))
+      const tipo = (lower.includes('ingreso') || lower.includes('salario') || lower.includes('quincena') || lower.includes('pagaron') || lower.includes('prima'))
         ? 'ingreso'
         : 'gasto';
 
       let categoria = tipo === 'ingreso' ? 'salario' : 'comida';
-      if (lower.includes('mercado') || lower.includes('d1') || lower.includes('exito') || lower.includes('ara')) categoria = 'mercado';
-      else if (lower.includes('uber') || lower.includes('taxi') || lower.includes('gasolina') || lower.includes('bus') || lower.includes('transmi')) categoria = 'transporte';
-      else if (lower.includes('arriendo') || lower.includes('luz') || lower.includes('agua') || lower.includes('internet')) categoria = 'hogar';
-      else if (lower.includes('cine') || lower.includes('cerveza') || lower.includes('bar') || lower.includes('salida')) categoria = 'salidas';
-      else if (lower.includes('drogueria') || lower.includes('medico') || lower.includes('salud')) categoria = 'salud';
-      else if (lower.includes('perro') || lower.includes('gato')) categoria = 'mascotas';
+      if (tipo === 'ingreso') {
+        if (lower.includes('extra') || lower.includes('freelance') || lower.includes('venta')) categoria = 'ingreso_extra';
+        else if (lower.includes('cdt') || lower.includes('rendimiento') || lower.includes('interes')) categoria = 'rendimientos';
+        else if (lower.includes('reembolso') || lower.includes('devolucion')) categoria = 'reembolso';
+      } else {
+        if (lower.includes('mercado') || lower.includes('d1') || lower.includes('exito') || lower.includes('ara')) categoria = 'mercado';
+        else if (lower.includes('uber') || lower.includes('taxi') || lower.includes('gasolina') || lower.includes('bus') || lower.includes('transmi')) categoria = 'transporte';
+        else if (lower.includes('arriendo') || lower.includes('luz') || lower.includes('agua') || lower.includes('internet')) categoria = 'hogar';
+        else if (lower.includes('cine') || lower.includes('cerveza') || lower.includes('bar') || lower.includes('salida')) categoria = 'salidas';
+        else if (lower.includes('drogueria') || lower.includes('medico') || lower.includes('salud')) categoria = 'salud';
+        else if (lower.includes('perro') || lower.includes('gato')) categoria = 'mascotas';
+      }
 
       let cuenta_id = state.accounts[0]?.id || '';
       for (const acc of state.accounts) {
@@ -1646,7 +1657,6 @@
       const incomesData = chronologicalCuts.map(c => Number(c.total_ingresos) || 0);
       const expensesData = chronologicalCuts.map(c => Number(c.total_gastos) || 0);
 
-      // Incluir el periodo actual al final para comparar en vivo
       labels.push('Actual');
       incomesData.push(currentTotals.totalIngresos);
       expensesData.push(currentTotals.totalGastos);
@@ -1776,10 +1786,9 @@
         pct >= 90 ? 'bg-rose-500' : pct >= 75 ? 'bg-amber-500' : 'bg-emerald-500'
       }`;
 
-      // Strip de Cuentas en Inicio
       const accStrip = document.getElementById('dashboard-accounts-strip');
       if (!state.accounts.length) {
-        accStrip.innerHTML = `<button onclick="seedBaseAccounts(true)" class="px-3.5 py-2 rounded-2xl bg-emerald-500/15 text-emerald-400 text-xs font-bold">+ Crear cuentas base</button>`;
+        accStrip.innerHTML = `<button type="button" onclick="seedBaseAccounts(true)" class="px-3.5 py-2 rounded-2xl bg-emerald-500/15 text-emerald-400 text-xs font-bold">+ Crear cuentas base</button>`;
       } else {
         accStrip.innerHTML = state.accounts.map(acc => {
           const spent = period.porCuenta[acc.id] || 0;
@@ -1795,7 +1804,6 @@
         }).join('');
       }
 
-      // Top Categorías del periodo actual
       const sortedCats = Object.entries(period.porCategoria)
         .map(([id, val]) => {
           const c = state.categories.find(x => x.id === id) || { name: 'Otros', emoji: '📌', color: '#64748B' };
@@ -1820,7 +1828,6 @@
         `).join('');
       }
 
-      // Actividad reciente del periodo actual
       const recentEl = document.getElementById('dashboard-recent-list');
       if (!state.transactions.length) {
         recentEl.innerHTML = `<p class="text-xs text-slate-500 text-center py-6">Periodo limpio. Toca ＋ para registrar tu primer movimiento.</p>`;
@@ -1828,7 +1835,6 @@
         recentEl.innerHTML = state.transactions.slice(0, 6).map(tx => renderTxItem(tx, false)).join('');
       }
 
-      // Histórico de cortes
       document.getElementById('cuts-count-badge').textContent = `${state.cuts.length} ${state.cuts.length === 1 ? 'corte' : 'cortes'}`;
       const cutsListEl = document.getElementById('cuts-history-list');
       if (!state.cuts.length) {
@@ -1847,15 +1853,14 @@
               </div>
               <div class="flex items-center gap-2 shrink-0">
                 <span class="text-xs font-extrabold ${net >= 0 ? 'text-emerald-400' : 'text-rose-400'}">${formatCOP(net)}</span>
-                <button onclick="openCutDetail('${cut.id}')" class="px-2 py-1 rounded-xl bg-slate-700/80 text-[11px] text-slate-200 font-semibold">Ver</button>
-                <button onclick="deleteCut('${cut.id}')" class="p-1.5 rounded-xl text-slate-500 hover:text-rose-400 text-xs">✕</button>
+                <button type="button" onclick="openCutDetail('${cut.id}')" class="px-2 py-1 rounded-xl bg-slate-700/80 text-[11px] text-slate-200 font-semibold">Ver</button>
+                <button type="button" onclick="deleteCut('${cut.id}')" class="p-1.5 rounded-xl text-slate-500 hover:text-rose-400 text-xs">✕</button>
               </div>
             </div>
           `;
         }).join('');
       }
 
-      // Responsables y Cuentas en pestaña Cortes/Analítica
       document.getElementById('analytics-members-list').innerHTML = RESPONSABLES.map(m => {
         const val = period.porResponsable[m] || 0;
         const p = period.totalGastos > 0 ? Math.round((val / period.totalGastos) * 100) : 0;
@@ -1877,11 +1882,9 @@
         `;
       }).join('');
 
-      // Filtros de Historial
       updateFilterDropdowns();
       renderFilteredHistory();
 
-      // Cuentas en Ajustes
       document.getElementById('settings-accounts-list').innerHTML = state.accounts.length
         ? state.accounts.map(acc => `
             <div class="flex items-center justify-between p-3 rounded-2xl bg-slate-800/60 border border-slate-700/60">
@@ -1893,7 +1896,7 @@
                   <p class="text-[10px] text-slate-400">Gasto periodo: ${formatCOP(period.porCuenta[acc.id] || 0)}</p>
                 </div>
               </div>
-              <button onclick="deactivateAccount('${acc.id}')" class="px-2.5 py-1.5 rounded-xl bg-rose-500/10 text-rose-400 text-xs font-semibold">
+              <button type="button" onclick="deactivateAccount('${acc.id}')" class="px-2.5 py-1.5 rounded-xl bg-rose-500/10 text-rose-400 text-xs font-semibold">
                 Quitar
               </button>
             </div>
@@ -1902,13 +1905,13 @@
 
       document.getElementById('settings-categories-pills').innerHTML = state.categories.map(c => `
         <span class="px-3 py-1.5 rounded-2xl bg-slate-800 border border-slate-700 text-xs font-medium">
-          ${c.emoji} ${c.name}
+          ${c.emoji} ${c.name} <span class="text-[10px] text-slate-400">(${c.type === 'ingreso' ? 'Ingreso' : 'Gasto'})</span>
         </span>
       `).join('');
     }
 
     function renderTxItem(tx, showDelete = true) {
-      const cat = state.categories.find(c => c.id === tx.categoria) || { emoji: '💸', name: 'Movimiento', color: '#64748B' };
+      const cat = state.categories.find(c => c.id === tx.categoria) || { emoji: tx.tipo === 'ingreso' ? '💰' : '💸', name: tx.tipo === 'ingreso' ? 'Ingreso' : 'Gasto', color: '#64748B' };
       const acc = state.accounts.find(a => a.id === tx.cuenta_id) || { icono: '💳', nombre: 'Cuenta' };
       const respEmoji = RESPONSABLE_EMOJI[tx.responsable] || '🙋‍♂️';
       const isInc = tx.tipo === 'ingreso';
@@ -1931,7 +1934,7 @@
             <span class="font-bold text-sm ${isInc ? 'text-emerald-400' : 'text-white'}">
               ${isInc ? '+' : '-'}${formatCOP(tx.monto)}
             </span>
-            ${showDelete ? `<button onclick="deleteTransaction('${tx.id}')" class="p-1.5 rounded-xl text-slate-500 hover:text-rose-400">✕</button>` : ''}
+            ${showDelete ? `<button type="button" onclick="deleteTransaction('${tx.id}')" class="p-1.5 rounded-xl text-slate-500 hover:text-rose-400">✕</button>` : ''}
           </div>
         </div>
       `;
@@ -1992,42 +1995,15 @@
     function addCustomCategory() {
       const emoji = document.getElementById('new-cat-emoji').value.trim() || '✨';
       const name = document.getElementById('new-cat-name').value.trim();
+      const type = document.getElementById('new-cat-type').value === 'ingreso' ? 'ingreso' : 'gasto';
       if (!name) return;
       state.categories.push({
         id: name.toLowerCase().replace(/[^a-z0-9]/g, '_') + '_' + Date.now().toString().slice(-3),
         name,
         emoji,
-        color: '#10B981',
-        type: 'gasto'
+        color: type === 'ingreso' ? '#22C55E' : '#10B981',
+        type
       });
       document.getElementById('new-cat-name').value = '';
       saveLocalBackup();
       renderAll();
-      showToast(`Categoría "${name}" añadida`);
-    }
-
-    function exportCSV() {
-      if (!state.transactions.length) {
-        showToast('No hay movimientos para exportar', '⚠️');
-        return;
-      }
-      const rows = [['Fecha', 'Concepto', 'Tipo', 'Monto', 'Categoria', 'Cuenta', 'Responsable']];
-      state.transactions.forEach(t => {
-        const c = state.categories.find(x => x.id === t.categoria)?.name || t.categoria;
-        const a = state.accounts.find(x => x.id === t.cuenta_id)?.nombre || 'General';
-        rows.push([t.fecha, `"${(t.nota || '').replace(/"/g, '""')}"`, t.tipo, t.monto, `"${c}"`, `"${a}"`, `"${t.responsable || 'Yo'}"`]);
-      });
-      const csv = 'data:text/csv;charset=utf-8,\uFEFF' + rows.map(r => r.join(',')).join('\n');
-      const link = document.createElement('a');
-      link.href = encodeURI(csv);
-      link.download = `movimientos_${todayISO()}.csv`;
-      link.click();
-      showToast('CSV descargado', '📥');
-    }
-
-    window.addEventListener('DOMContentLoaded', () => {
-      initSupabaseAndLoad();
-    });
-  </script>
-</body>
-</html>
